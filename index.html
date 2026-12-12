@@ -225,7 +225,7 @@ const P=id=>S.p[id]||(S.p[id]={seen:0,ok:0,bad:0,s:0});
 const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}save()};
 const isHard=w=>{const p=S.p[w.id];return p&&p.bad>0&&p.s<3};
 const isMastered=w=>((S.p[w.id]&&S.p[w.id].s)||0)>=3;
-const cfg={scope:'all',count:10};
+const cfg={scope:'all',count:10,lesson:''};
 let view='home',TM=null,TO=null,LAST=null;
 const stopT=()=>{clearInterval(TM);clearTimeout(TO);try{speechSynthesis.cancel()}catch(e){}};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
@@ -239,8 +239,10 @@ function confetti(){const c=$('#cf'),x=c.getContext('2d');c.width=innerWidth;c.h
   let f=0;(function d(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.1;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});if(++f<170)requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
 function pool(){
   let a=W.filter(w=>cfg.scope==='all'||(cfg.scope==='hard'?isHard(w):w.pos===cfg.scope));
+  if(cfg.lesson)a=a.filter(w=>(w.lesson||'1')===cfg.lesson);
   if(!a.length){toast('لا توجد كلمات صعبة بعد 👏 سنستخدم كل الكلمات');a=W}
   a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
+const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
 function header(){const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent=`⭐ مستوى ${lv} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
 
@@ -258,6 +260,9 @@ function home(){stopT();view='home';header();
   </div>
   <div class="row"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
+  ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
+    <button class="chip ${cfg.lesson===''?'on':''}" data-act="lesson" data-v="">كل الدروس</button>
+    ${LESSONS().map(l=>`<button class="chip ${cfg.lesson===l?'on':''}" data-act="lesson" data-v="${l}">درس ${l}</button>`).join('')}</div>`:''}
   <div class="row"><span class="lbl">عدد الكلمات في الجلسة:</span>
     ${chip('count',10,cfg.count,'10')}${chip('count',20,cfg.count,'20')}${chip('count',0,cfg.count,'الكل')}</div>
   <div class="modes">
@@ -275,7 +280,7 @@ function home(){stopT();view='home';header();
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
-    return `<div class="wi" data-act="speak" data-t="${w.en}"><span class="dot ${c}"></span><b class="en">${w.en}${w.prep?' '+w.prep:''}</b><small>(${w.pos})</small><span class="a">${w.ar}</span></div>`}).join('')}
+    return `<div class="wi" data-act="speak" data-t="${w.en}"><span class="dot ${c}"></span><b class="en">${w.en}${w.prep?' '+w.prep:''}</b><small>(${w.pos}${w.lesson&&w.lesson!=='1'?' • د'+w.lesson:''})</small><span class="a">${w.ar}</span></div>`}).join('')}
 
 /* ============ النتائج ============ */
 function finish(o){stopT();S.xp+=o.score;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
@@ -426,7 +431,7 @@ function prepAns(i){
 const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep};
 const actions={
   home,mute:()=>{S.mute=!S.mute;save();header()},
-  scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},
+  scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},
   speak:t=>speak(t.dataset.t),
@@ -455,12 +460,12 @@ const LS='vb_ol',QK='vb_q',WLS='vb_w_';
 let OL=JSON.parse(localStorage.getItem(LS)||'{}');
 const saveOL=()=>localStorage.setItem(LS,JSON.stringify(OL));
 const DEFAULT=W.map(w=>({en:w.en,pos:w.pos,ar:w.ar}));
-let fb=null,T=false,TC=null,RES=null,flushing=false;
+let fb=null,T=false,TC=null,RES=null,flushing=false,TLESS='1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const note=t=>{const m=document.getElementById('jm');if(m)m.textContent=t;else toast(t)};
 const fmt=d=>{try{const x=d&&d.toDate?d.toDate():d;return x?new Date(x).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'-'}catch(e){return '-'}};
-const mk=(en,pos,ar,i)=>({id:i,en,pos,ar,parts:String(ar).replace(/\(.*?\)/g,'').split('/').map(s=>s.trim()).filter(Boolean)});
-const setWords=a=>{W=a.map((w,i)=>mk(w.en,w.pos,w.ar,i))};
+const mk=(en,pos,ar,i,lesson)=>({id:i,en,pos,ar,lesson:lesson||'1',parts:String(ar).replace(/\(.*?\)/g,'').split('/').map(s=>s.trim()).filter(Boolean)});
+const setWords=a=>{W=a.map((w,i)=>mk(w.en,w.pos,w.ar,i,w.lesson))};
 
 /* ---- ستايل ---- */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -563,7 +568,7 @@ async function doJoin(){
     if(!c.exists)return note('الكود غلط، راجع المعلم');
     const d=c.data();
     const s=await f.db.collection('classes').doc(d.classId).collection('words').orderBy('n').get();
-    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar}});
+    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||'1'}});
     if(!arr.length)return note('الفصل لسه مفيهوش كلمات');
     localStorage.setItem(WLS+d.classId,JSON.stringify(arr));
     setWords(arr);
@@ -629,8 +634,14 @@ async function wordsTab(code){
     const f=await loadFB();
     const s=await f.db.collection('classes').doc(code).collection('words').orderBy('n').get();
     const ws=s.docs.map(d=>({id:d.id,...d.data()}));
+    const lessons=[...new Set(ws.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
+    if(!lessons.length)lessons.push(TLESS);
+    if(lessons.indexOf(TLESS)<0)TLESS=lessons[0];
     document.getElementById('tb').innerHTML=`
-    <div class="q onscr"><h3>➕ إضافة كلمة</h3>
+    <div class="row"><span class="lbl">الدرس:</span>
+      ${lessons.map(l=>`<button class="chip ${TLESS===l?'on':''}" data-ob="setlesson" data-v="${esc(l)}">درس ${esc(l)}</button>`).join('')}
+      <button class="chip" data-ob="newlesson">➕ درس جديد</button></div>
+    <div class="q onscr"><h3>➕ إضافة كلمة للدرس ${esc(TLESS)}</h3>
     <input class="oinp" id="we" placeholder="word" dir="ltr" style="text-align:left">
     <select class="oinp" id="wp"><option value="n">اسم</option><option value="v">فعل</option><option value="adj">صفة</option><option value="adv">ظرف</option></select>
     <input class="oinp" id="wa" placeholder="المعنى بالعربي">
@@ -639,7 +650,7 @@ async function wordsTab(code){
     <textarea class="oinp" id="wb" placeholder="application|n|طلب / استمارة"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulk">استيراد</button></div></div>
     <h3>الكلمات (${ws.length})</h3>
-    <div class="wl">${ws.map(w=>`<div class="wi"><b class="en">${esc(w.en)}</b><small>(${esc(w.pos)})</small><span class="a">${esc(w.ar)}</span><button class="ochip" data-ob="delw" data-i="${esc(w.id)}" style="margin-inline-start:6px">🗑️</button></div>`).join('')||'<p class="sub">مفيش كلمات</p>'}</div>`;
+    <div class="wl">${ws.map(w=>`<div class="wi"><b class="en">${esc(w.en)}</b><small>(${esc(w.pos)}${w.lesson&&w.lesson!=='1'?' • د'+esc(w.lesson):''})</small><span class="a">${esc(w.ar)}</span><button class="ochip" data-ob="delw" data-i="${esc(w.id)}" style="margin-inline-start:6px">🗑️</button></div>`).join('')||'<p class="sub">مفيش كلمات</p>'}</div>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
 async function addWords(list){
@@ -648,7 +659,7 @@ async function addWords(list){
   const cur=await col.orderBy('n','desc').limit(1).get();
   let base=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
   const batch=f.db.batch();
-  list.forEach((w,i)=>batch.set(col.doc(),{en:w.en,pos:w.pos,ar:w.ar,n:base+i}));
+  list.forEach((w,i)=>batch.set(col.doc(),{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||TC.lesson||'1',n:base+i}));
   await batch.commit();
 }
 async function studentsTab(code){
@@ -719,16 +730,16 @@ const OB={
   addw:async()=>{
     const en=document.getElementById('we').value.trim(),ar=document.getElementById('wa').value.trim(),pos=document.getElementById('wp').value;
     if(!en||!ar)return note('أكمل الكلمة ومعناها');
-    await addWords([{en,pos,ar}]);
+    await addWords([{en,pos,ar,lesson:TLESS}]);
     await wordsTab(TC.code);toast('تمت الإضافة ✅');
   },
   bulk:async()=>{
     const ok=['n','v','adj','adv'],list=[];
-    document.getElementById('wb').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s&&s.trim());if(p[0]&&ok.includes(p[1])&&p[2])list.push({en:p[0],pos:p[1],ar:p[2]})});
+    document.getElementById('wb').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s&&s.trim());if(p[0]&&ok.includes(p[1])&&p[2])list.push({en:p[0],pos:p[1],ar:p[2],lesson:TLESS})});
     if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: word|n|المعنى');
     await addWords(list);await wordsTab(TC.code);toast('تمت إضافة '+list.length+' كلمة ✅');
   },
-  defaults:async()=>{if(!confirm('استيراد '+DEFAULT.length+' كلمة؟'))return;await addWords(DEFAULT);await wordsTab(TC.code);toast('تم الاستيراد ✅')},
+  defaults:async()=>{if(!confirm('استيراد '+DEFAULT.length+' كلمة في الدرس '+TLESS+'؟'))return;await addWords(DEFAULT.map(w=>({en:w.en,pos:w.pos,ar:w.ar,lesson:TLESS})));await wordsTab(TC.code);toast('تم الاستيراد ✅')},
   addstu:async()=>{
     const n=document.getElementById('sn').value.trim();
     if(n.length<2)return note('اكتب اسم الطالب');
@@ -741,6 +752,8 @@ const OB={
     const out=await addStudents(names);
     await studentsTab(TC.code);toast('تم توليد '+out.length+' كود ✅');
   },
+  setlesson:b=>{TLESS=b.dataset.v;wordsTab(TC.code)},
+  newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   copystu:b=>{if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.t);toast('تم نسخ الكود ✅')},
   shareall:async()=>{
     const f=await loadFB();
@@ -795,7 +808,7 @@ async function loadWords(code){
     const f=await loadFB();
     await ensureAuth();
     const s=await f.db.collection('classes').doc(code).collection('words').orderBy('n').get();
-    const arr=s.docs.map(d=>{const x=d.data();return{en:x.en,pos:x.pos,ar:x.ar}});
+    const arr=s.docs.map(d=>{const x=d.data();return{en:x.en,pos:x.pos,ar:x.ar,lesson:x.lesson||'1'}});
     if(arr.length){setWords(arr);localStorage.setItem(WLS+code,JSON.stringify(arr))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
