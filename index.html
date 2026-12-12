@@ -1043,7 +1043,7 @@ if(ON&&OL.code){
 </script>
 
 <script>
-if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}}).catch(()=>{})})}
 </script>
 </body>
 </html>
