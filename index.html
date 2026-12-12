@@ -113,19 +113,95 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:60}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(182,255,0,.8)}100%{box-shadow:0 0 0 40px rgba(182,255,0,0)}}
 .shake{animation:shake .35s}
 
-/* ===== حركة الأزرار ===== */
-.chip,.ochip,.wi,.mode,.opt,.spk,.mic{transition:transform .12s ease,box-shadow .18s ease,filter .12s ease}
-.chip:active,.ochip:active,.wi:active,.spk:active{transform:scale(.93);filter:brightness(1.18)}
-.mode{animation:pop .32s ease both;transition:transform .18s ease,box-shadow .18s ease}
-.mode:nth-child(2){animation-delay:.05s}
-.mode:nth-child(3){animation-delay:.1s}
-.mode:nth-child(4){animation-delay:.15s}
-.mode:nth-child(5){animation-delay:.2s}
-.mode:nth-child(6){animation-delay:.25s}
-.mode:nth-child(7){animation-delay:.3s}
-.mode:active{transform:scale(.96) rotate(-.5deg);filter:brightness(1.12)}
-.opt:active{transform:scale(.95);filter:brightness(1.15)}
-.btn:active{filter:brightness(1.1)}
+/* ================= نظام الحركة ================= */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes glowGood{0%{box-shadow:0 0 0 0 rgba(182,255,0,.65)}100%{box-shadow:0 0 0 22px rgba(182,255,0,0)}}
+@keyframes glowBad{0%{box-shadow:0 0 0 0 rgba(255,59,59,.6)}100%{box-shadow:0 0 0 22px rgba(255,59,59,0)}}
+@keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes scorePop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes flipIn{from{transform:rotateY(-12deg) scale(.97)}to{transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes barGrow{from{width:0}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* دخول الشاشات: كل عنصر بيطلع لوحده ورا التاني */
+#app>*{animation:rise .42s var(--ease-out) both}
+#app>*:nth-child(1){animation-delay:.02s}
+#app>*:nth-child(2){animation-delay:.07s}
+#app>*:nth-child(3){animation-delay:.12s}
+#app>*:nth-child(4){animation-delay:.17s}
+#app>*:nth-child(5){animation-delay:.22s}
+#app>*:nth-child(6){animation-delay:.26s}
+#app>*:nth-child(7){animation-delay:.3s}
+#app>*:nth-child(n+8){animation-delay:.34s}
+
+/* كروت الأوضاع */
+.mode{animation:popIn .45s var(--ease-spring) both}
+.mode:nth-child(1){animation-delay:.1s}
+.mode:nth-child(2){animation-delay:.16s}
+.mode:nth-child(3){animation-delay:.22s}
+.mode:nth-child(4){animation-delay:.28s}
+.mode:nth-child(5){animation-delay:.34s}
+.mode:nth-child(6){animation-delay:.4s}
+.mode:nth-child(7){animation-delay:.46s}
+.mode .ic{transition:transform .25s var(--ease-spring)}
+.mode:hover .ic{transform:scale(1.15) rotate(-6deg)}
+
+/* رد فعل الضغط */
+.btn,.chip,.ochip,.wi,.opt,.mode,.spk,.mic{transition:transform .13s var(--ease-out),box-shadow .2s ease,filter .15s ease,border-color .2s ease}
+.btn:active{transform:translateY(4px) scale(.98)}
+.chip:active,.ochip:active{transform:scale(.92);filter:brightness(1.2)}
+.wi:active{transform:scale(.985)}
+.opt:active{transform:scale(.96)}
+.mode:active{transform:scale(.97) rotate(-.4deg);filter:brightness(1.1)}
+.spk:active,.mic:active{transform:scale(.88) rotate(-8deg)}
+.chip.on{animation:popIn .26s var(--ease-spring)}
+
+/* البطاقة */
+.fc .in{transition:transform .62s var(--ease-spring)}
+.fc:active{transform:scale(.99)}
+.fc.flip{animation:flipIn .4s var(--ease-out)}
+.face .w{animation:popIn .4s var(--ease-spring) both}
+
+/* إجابات */
+.opt.good{animation:glowGood .65s ease-out}
+.opt.bad{animation:shakeX .42s ease}
+.timer i{transition:width .1s linear}
+.prog i{transition:width .38s var(--ease-out)}
+.hud .chip{animation:none}
+
+/* النتيجة */
+.res .score{animation:scorePop .55s var(--ease-spring) both}
+.res h2{animation:rise .45s var(--ease-out) both}
+.miss{animation:rise .35s var(--ease-out) both}
+.miss:nth-child(1){animation-delay:.05s}
+.miss:nth-child(2){animation-delay:.1s}
+.miss:nth-child(3){animation-delay:.15s}
+.miss:nth-child(4){animation-delay:.2s}
+.miss:nth-child(n+5){animation-delay:.25s}
+.res .acts .btn{animation:popIn .35s var(--ease-spring) both}
+.res .acts .btn:nth-child(2){animation-delay:.06s}
+.res .acts .btn:nth-child(3){animation-delay:.12s}
+
+/* تفاصيل صغيرة */
+.q{animation:rise .38s var(--ease-out) both}
+.big{animation:popIn .42s var(--ease-spring) both}
+.toast{animation:toastIn .28s var(--ease-spring) both}
+.stats .stat{animation:popIn .42s var(--ease-spring) both}
+.stats .stat:nth-child(2){animation-delay:.07s}
+.stats .stat:nth-child(3){animation-delay:.14s}
+h1.hero span{display:inline-block;animation:floatY 3.6s ease-in-out infinite}
+
+@media (hover:hover){
+  .btn:hover{filter:brightness(1.08)}
+  .chip:hover,.ochip:hover{border-color:var(--cyan)}
+  .wi:hover{border-color:var(--cyan);transform:translateX(-3px)}
+  .opt:hover{transform:translateY(-3px)}
+}
 </style>
 </head>
 <body>
