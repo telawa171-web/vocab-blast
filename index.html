@@ -225,7 +225,7 @@ const P=id=>S.p[id]||(S.p[id]={seen:0,ok:0,bad:0,s:0});
 const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}save()};
 const isHard=w=>{const p=S.p[w.id];return p&&p.bad>0&&p.s<3};
 const isMastered=w=>((S.p[w.id]&&S.p[w.id].s)||0)>=3;
-const cfg={scope:'all',count:10,lesson:''};
+const cfg={scope:'all',count:10,lesson:'',rule:''};
 let view='home',TM=null,TO=null,LAST=null;
 const stopT=()=>{clearInterval(TM);clearTimeout(TO);try{speechSynthesis.cancel()}catch(e){}};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
@@ -272,6 +272,7 @@ function home(){stopT();view='home';header();
     <div class="mode m4" data-act="start" data-m="say"><div class="ic">🎤</div><h3>تسميع صوتي</h3><p>يظهر المعنى بالعربي وتنطق الكلمة بصوتك والموقع يتحقق منك.</p></div>
     <div class="mode m5" data-act="start" data-m="match"><div class="ic">🧩</div><h3>لعبة التوصيل</h3><p>طابق الكلمات بمعانيها بأسرع وقت ممكن.</p></div>
     <div class="mode m1" data-act="start" data-m="prep"><div class="ic">🔗</div><h3>حروف الجر</h3><p>depend ___ ؟ اختار حرف الجر الصح لكل كلمة.</p></div>
+    <div class="mode m2" data-act="start" data-m="gram"><div class="ic">📐</div><h3>قواعد</h3><p>أسئلة على القواعد اللي خدتوها، لكل قاعدة أسئلتها.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
@@ -427,8 +428,35 @@ function prepAns(i){
   rec(q.w.id,ok);
   setTimeout(()=>{PQ.i++;prepShow()},ok?700:1700)}
 
+/* ============ أسئلة القواعد ============ */
+let GQ=[];
+const setGram=a=>{GQ=Array.isArray(a)?a:[]};
+let GR;
+function startGram(){
+  if(!GQ.length)return toast('مفيش أسئلة قواعد لسه — المعلم يضيفها');
+  let a=GQ.slice();
+  if(cfg.rule)a=a.filter(q=>q.rule===cfg.rule);
+  if(!a.length)return toast('مفيش أسئلة في القاعدة دي');
+  a=shuffle(a);if(cfg.count)a=a.slice(0,cfg.count);
+  GR={list:a,i:0,score:0,ok:0,missed:[]};
+  view='gram';gramShow()}
+function gramShow(){
+  const q=GR.list[GR.i];
+  if(!q)return finish({mode:'gram',title:'📐 انتهت أسئلة القواعد',score:GR.score,correct:GR.ok,total:GR.list.length,missed:[]});
+  q.done=false;
+  app.innerHTML=topbar(GR.i,GR.list.length)+`<div class="hud"><span class="chip">🏆 ${GR.score}</span><span class="chip">📐 ${q.rule||'قواعد'}</span></div>
+  <div class="q"><span class="tag">${q.rule||'اختر الإجابة الصحيحة'}</span><div style="font-size:1.15rem;font-weight:700;margin:10px 0;direction:ltr" class="en">${q.q}</div></div>
+  <div class="opts">${q.opts.map((o,i)=>`<button class="opt en" data-act="gans" data-i="${i}"><kbd>${i+1}</kbd><span>${o}</span></button>`).join('')}</div>`}
+function gramAns(i){
+  const q=GR.list[GR.i];if(!q||q.done)return;q.done=true;
+  const ok=i===q.ans,bs=[...document.querySelectorAll('.opt')];
+  if(bs[q.ans])bs[q.ans].classList.add('good');
+  if(ok){GR.score+=10;GR.ok++;sOK()}
+  else{if(bs[i])bs[i].classList.add('bad');GR.missed.push(q);sBAD()}
+  setTimeout(()=>{GR.i++;gramShow()},ok?700:1800)}
+
 /* ============ الأحداث ============ */
-const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep};
+const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram};
 const actions={
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
@@ -436,7 +464,7 @@ const actions={
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
-  opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),
+  opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),
   check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;Sp.hint=Math.min(Sp.hint+1,w.en.length-1);$('#pat').textContent=pat(w,Sp.hint)},
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
@@ -447,6 +475,7 @@ document.addEventListener('keydown',e=>{
   if(view==='flash'){if(e.code==='Space'){e.preventDefault();actions.flip()}else if(e.key==='k'||e.key==='K')flashNext(true);else if(e.key==='d'||e.key==='D')flashNext(false)}
   else if(view==='quiz'&&/^[1-4]$/.test(e.key))quizAns(+e.key-1);
   else if(view==='prep'&&/^[1-4]$/.test(e.key))prepAns(+e.key-1);
+  else if(view==='gram'&&/^[1-4]$/.test(e.key))gramAns(+e.key-1);
   else if(view==='spell'&&e.key==='Enter')spCheck();
 });
 home();
@@ -572,6 +601,11 @@ async function doJoin(){
     if(!arr.length)return note('الفصل لسه مفيهوش كلمات');
     localStorage.setItem(WLS+d.classId,JSON.stringify(arr));
     setWords(arr);
+    try{
+      const g=await f.db.collection('classes').doc(d.classId).collection('grammar').orderBy('n').get();
+      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0}});
+      localStorage.setItem('vb_g_'+d.classId,JSON.stringify(gq));setGram(gq);
+    }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     OL={name:d.name,code,cls:d.className||'',classId:d.classId};saveOL();
     toast('أهلاً '+d.name+' 👋');home();
   }catch(e){note('حصل خطأ: '+(e.code||e.message||e))}
@@ -625,9 +659,9 @@ async function newClass(){
 async function classView(code,name,tab){
   TC={code,name};view='class';tab=tab||'words';
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b>${esc(name)}</b></div>
-  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button></div>
+  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
-  tab==='words'?await wordsTab(code):tab==='students'?await studentsTab(code):await resTab(code);
+  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):await resTab(code);
 }
 async function wordsTab(code){
   try{
@@ -692,6 +726,37 @@ async function addStudents(names){
   }
   return out;
 }
+async function grammarTab(code){
+  try{
+    const f=await loadFB();
+    const s=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
+    const gs=s.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('tb').innerHTML=`
+    <div class="q onscr"><h3>➕ سؤال جديد</h3>
+    <input class="oinp" id="gr" placeholder="القاعدة (مثلاً Present Simple)">
+    <input class="oinp" id="gq" placeholder="السؤال" dir="ltr" style="text-align:left">
+    <input class="oinp" id="g1" placeholder="الاختيار 1" dir="ltr" style="text-align:left">
+    <input class="oinp" id="g2" placeholder="الاختيار 2" dir="ltr" style="text-align:left">
+    <input class="oinp" id="g3" placeholder="الاختيار 3" dir="ltr" style="text-align:left">
+    <input class="oinp" id="g4" placeholder="الاختيار 4" dir="ltr" style="text-align:left">
+    <select class="oinp" id="ga"><option value="0">الصح: الاختيار 1</option><option value="1">الصح: الاختيار 2</option><option value="2">الصح: الاختيار 3</option><option value="3">الصح: الاختيار 4</option></select>
+    <div class="acts"><button class="btn" data-ob="addgram">إضافة</button></div></div>
+    <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: القاعدة|السؤال|أ|ب|ج|د|رقم الصح (1-4)</p>
+    <textarea class="oinp" id="gb" placeholder="Present Simple|She ___ to school every day.|go|goes|going|gone|2"></textarea>
+    <div class="acts"><button class="btn cyan" data-ob="bulkgram">استيراد</button></div></div>
+    <h3>الأسئلة (${gs.length})</h3>
+    <div class="wl">${gs.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.rule||'')}</small><b class="en" style="font-size:.85rem">${esc(g.q)}</b><button class="ochip" data-ob="delgram" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
+  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
+}
+async function addGram(list){
+  const f=await loadFB();
+  const col=f.db.collection('classes').doc(TC.code).collection('grammar');
+  const cur=await col.orderBy('n','desc').limit(1).get();
+  let base=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+  const batch=f.db.batch();
+  list.forEach((g,i)=>batch.set(col.doc(),{rule:g.rule,q:g.q,opts:g.opts,ans:g.ans,n:base+i}));
+  await batch.commit();
+}
 async function resTab(code){
   try{
     const f=await loadFB();
@@ -752,6 +817,30 @@ const OB={
     const out=await addStudents(names);
     await studentsTab(TC.code);toast('تم توليد '+out.length+' كود ✅');
   },
+  addgram:async()=>{
+    const rule=document.getElementById('gr').value.trim();
+    const q=document.getElementById('gq').value.trim();
+    const opts=[1,2,3,4].map(i=>document.getElementById('g'+i).value.trim());
+    const ans=parseInt(document.getElementById('ga').value,10)||0;
+    if(!q||opts.filter(Boolean).length<2)return note('اكتب السؤال واختيارين على الأقل');
+    await addGram([{rule,q,opts:opts.map((o,i)=>o||('—'+i)),ans}]);
+    await grammarTab(TC.code);toast('تمت الإضافة ✅');
+  },
+  bulkgram:async()=>{
+    const list=[];
+    document.getElementById('gb').value.split('\n').forEach(l=>{
+      const p=l.split('|').map(s=>s&&s.trim());
+      if(p.length>=6&&p[1]&&p[2]&&p[3]){list.push({rule:p[0]||'',q:p[1],opts:[p[2],p[3],p[4]||'—',p[5]||'—'],ans:Math.max(0,Math.min(3,(parseInt(p[6],10)||1)-1))})}
+    });
+    if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: القاعدة|السؤال|أ|ب|ج|د|رقم الصح');
+    await addGram(list);await grammarTab(TC.code);toast('تمت إضافة '+list.length+' سؤال ✅');
+  },
+  delgram:async b=>{
+    if(!confirm('حذف السؤال؟'))return;
+    const f=await loadFB();
+    await f.db.collection('classes').doc(TC.code).collection('grammar').doc(b.dataset.i).delete();
+    await grammarTab(TC.code);
+  },
   setlesson:b=>{TLESS=b.dataset.v;wordsTab(TC.code)},
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   copystu:b=>{if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.t);toast('تم نسخ الكود ✅')},
@@ -810,6 +899,11 @@ async function loadWords(code){
     const s=await f.db.collection('classes').doc(code).collection('words').orderBy('n').get();
     const arr=s.docs.map(d=>{const x=d.data();return{en:x.en,pos:x.pos,ar:x.ar,lesson:x.lesson||'1'}});
     if(arr.length){setWords(arr);localStorage.setItem(WLS+code,JSON.stringify(arr))}
+    try{
+      const g=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
+      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0}});
+      localStorage.setItem('vb_g_'+code,JSON.stringify(gq));setGram(gq);
+    }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
 
