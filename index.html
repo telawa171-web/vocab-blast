@@ -640,7 +640,7 @@ async function panel(){view='teacher';TC=null;
     const s=await f.db.collection('classes').get();
     document.getElementById('cl').innerHTML=s.docs.length?s.docs.map(d=>{
       const x=d.data();
-      return `<div class="wi" data-ob="opencls" data-c="${esc(d.id)}" data-n="${esc(x.name||'')}"><b>${esc(x.name||'')}</b><span class="a">${esc(d.id)}</span></div>`;
+      return `<div class="wi" data-ob="opencls" data-c="${esc(d.id)}" data-n="${esc(x.name||'')}"><b>${esc(x.name||'')}</b><span class="a">${esc(d.id)}</span><button class="ochip" data-ob="delcls" data-c="${esc(d.id)}" data-n="${esc(x.name||'')}" style="margin-inline-start:6px">🗑️</button></div>`;
     }).join(''):'<p class="sub">مفيش فصول لسه. اضغط «فصل جديد».</p>';
   }catch(e){document.getElementById('cl').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
@@ -725,6 +725,21 @@ async function addStudents(names){
     out.push({name,code});
   }
   return out;
+}
+async function deleteClass(code,name){
+  const f=await loadFB();
+  const base=f.db.collection('classes').doc(code);
+  for(const c of ['words','grammar','students','results']){
+    const s=await base.collection(c).get();
+    let batch=f.db.batch(),n=0;
+    for(const d of s.docs){batch.delete(d.ref);n++;if(n===400){await batch.commit();batch=f.db.batch();n=0}}
+    if(n)await batch.commit();
+  }
+  try{
+    const cs=await f.db.collection('codes').where('classId','==',code).get();
+    if(!cs.empty){const b2=f.db.batch();cs.docs.forEach(d=>b2.delete(d.ref));await b2.commit()}
+  }catch(e){}
+  await base.delete();
 }
 async function grammarTab(code){
   try{
@@ -840,6 +855,12 @@ const OB={
     const f=await loadFB();
     await f.db.collection('classes').doc(TC.code).collection('grammar').doc(b.dataset.i).delete();
     await grammarTab(TC.code);
+  },
+  delcls:async b=>{
+    const nm=b.dataset.n||'الفصل';
+    if(!confirm('حذف فصل «'+nm+'» بكل كلماته وأسئلته ونتايج طلابه؟ مش هينفع نرجّعه.'))return;
+    try{await deleteClass(b.dataset.c,nm);toast('اتحذف ✅');panel()}
+    catch(e){note('تعذر الحذف: '+esc(e.code||e.message||e))}
   },
   setlesson:b=>{TLESS=b.dataset.v;wordsTab(TC.code)},
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
