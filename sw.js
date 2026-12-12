@@ -1,4 +1,4 @@
-const CACHE='vb3';
+const CACHE='vb4';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
