@@ -419,7 +419,10 @@ function quizAns(i){if(Q.locked)return;Q.locked=true;clearInterval(TM);
   const q=Q.list[Q.i],ok=i>=0&&q.opts[i].id===q.w.id,bs=[...document.querySelectorAll('.opt')];
   bs[q.opts.findIndex(o=>o.id===q.w.id)].classList.add('good');
   if(ok){Q.streak++;Q.max=Math.max(Q.max,Q.streak);Q.ok++;Q.score+=10+Math.ceil(Q.t)+Math.min(Q.streak,5)*2;sOK()}
-  else{if(i>=0)bs[i].classList.add('bad');Q.streak=0;Q.missed.push(q.w);sBAD();speak(q.w.en)}
+  else{if(i>=0)bs[i].classList.add('bad');Q.streak=0;Q.missed.push(q.w);sBAD();speak(q.w.en);
+    const n=document.createElement('div');n.className='msg';n.style.marginTop='10px';
+    n.innerHTML=`<span style="color:var(--yellow);font-weight:800">${q.w.en} = ${q.w.ar}</span>`;
+    const ap=document.getElementById('app');if(ap)ap.appendChild(n)}
   rec(q.w.id,ok);$('#sc').textContent=Q.score;$('#stk').textContent='🔥 '+Q.streak;
   TO=setTimeout(()=>{Q.i++;quizShow()},ok?900:2000)}
 
@@ -541,9 +544,16 @@ function gramAns(i){
   const q=GR.list[GR.i];if(!q||q.done)return;q.done=true;
   const ok=i===q.ans,bs=[...document.querySelectorAll('.opt')];
   if(bs[q.ans])bs[q.ans].classList.add('good');
-  if(ok){GR.score+=10;GR.ok++;sOK()}
-  else{if(bs[i])bs[i].classList.add('bad');GR.missed.push(q);sBAD()}
-  setTimeout(()=>{GR.i++;gramShow()},ok?700:1800)}
+  if(ok){GR.score+=10;GR.ok++;sOK();setTimeout(()=>{GR.i++;gramShow()},700);return}
+  if(bs[i])bs[i].classList.add('bad');
+  GR.missed.push(q);sBAD();
+  const box=document.createElement('div');
+  box.className='q onscr';box.style.marginTop='12px';
+  box.innerHTML=`<div style="font-weight:800;color:var(--lime);margin-bottom:6px">الإجابة الصح: ${esc(q.opts[q.ans])}</div>
+    ${q.exp?`<div style="opacity:.95;line-height:1.7">${esc(q.exp)}</div>`:''}
+    <div class="acts" style="margin-top:12px"><button class="btn" data-act="gnext">متابعة ➜</button></div>`;
+  document.getElementById('app').appendChild(box);
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});}
 
 /* ============ الأحداث ============ */
 const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram};
@@ -554,7 +564,7 @@ const actions={
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
-  opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),
+  opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),gnext:()=>{GR.i++;gramShow()},
   check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;Sp.hint=Math.min(Sp.hint+1,w.en.length-1);$('#pat').textContent=pat(w,Sp.hint)},
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
@@ -693,7 +703,7 @@ async function doJoin(){
     setWords(arr);
     try{
       const g=await f.db.collection('classes').doc(d.classId).collection('grammar').orderBy('n').get();
-      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0}});
+      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
       localStorage.setItem('vb_g_'+d.classId,JSON.stringify(gq));setGram(gq);
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     OL={name:d.name,code,cls:d.className||'',classId:d.classId};saveOL();
@@ -794,27 +804,39 @@ async function studentsTab(code){
     document.getElementById('tb').innerHTML=`
     <div class="q onscr"><h3>➕ طالب جديد</h3>
     <input class="oinp" id="sn" placeholder="اسم الطالب">
+    <input class="oinp" id="sp" placeholder="رقم واتساب (اختياري) 01xxxxxxxxx" dir="ltr" style="text-align:left">
     <div class="acts"><button class="btn" data-ob="addstu">إضافة وتوليد كود</button></div></div>
-    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3><p class="sub">اسم في كل سطر</p>
-    <textarea class="oinp" id="sb" placeholder="أحمد محمد&#10;سارة علي"></textarea>
+    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3><p class="sub">اسم في كل سطر، وممكن تحط الرقم بعده بعلامة |</p>
+    <textarea class="oinp" id="sb" placeholder="أحمد محمد|01012345678&#10;سارة علي"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulkstu">توليد أكواد للكل</button></div></div>
     <div class="acts" style="justify-content:flex-start"><button class="btn yellow" data-ob="shareall">📤 إرسال كل الأكواد</button></div>
     <h3>الطلاب (${list.length})</h3>
-    <div class="wl">${list.map(x=>`<div class="wi"><b>${esc(x.name)}</b><span class="a"><b class="en" style="color:var(--yellow);letter-spacing:.15em">${esc(x.code||'')}</b></span><button class="ochip" data-ob="copystu" data-t="${esc(x.code||'')}" style="margin-inline-start:6px">📋</button><button class="ochip" data-ob="delstu" data-i="${esc(x.id)}" style="margin-inline-start:4px">🗑️</button></div>`).join('')||'<p class="sub">مفيش طلاب لسه</p>'}</div>`;
+    <div class="wl">${list.map(x=>`<div class="wi"><b>${esc(x.name)}</b><small style="opacity:.7">${esc(x.phone||'')}</small><span class="a"><b class="en" style="color:var(--yellow);letter-spacing:.15em">${esc(x.code||'')}</b></span><button class="ochip" data-ob="wastu" data-p="${esc(x.phone||'')}" data-n="${esc(x.name)}" data-c="${esc(x.code||'')}" style="margin-inline-start:6px">📲</button><button class="ochip" data-ob="copystu" data-t="${esc(x.code||'')}" style="margin-inline-start:4px">📋</button><button class="ochip" data-ob="delstu" data-i="${esc(x.id)}" style="margin-inline-start:4px">🗑️</button></div>`).join('')||'<p class="sub">مفيش طلاب لسه</p>'}</div>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
-async function addStudents(names){
+async function addStudents(items){
   const f=await loadFB();
   const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const out=[];
-  for(const name of names){
+  for(const it of items){
+    const name=it.name, phone=it.phone||'';
     let code;
     do{code=Array.from({length:5},()=>ch[Math.random()*ch.length|0]).join('')}while((await f.db.collection('codes').doc(code).get()).exists);
-    const ref=await f.db.collection('classes').doc(TC.code).collection('students').add({name,code,createdAt:new Date()});
+    const ref=await f.db.collection('classes').doc(TC.code).collection('students').add({name,phone,code,createdAt:new Date()});
     await f.db.collection('codes').doc(code).set({name,classId:TC.code,className:TC.name||'',student:ref.id});
-    out.push({name,code});
+    out.push({name,code,phone});
   }
   return out;
+}
+function waLink(phone,name,code){
+  let p=String(phone||'').replace(/\D/g,'');
+  if(!p)return '';
+  if(p.indexOf('00')===0)p=p.slice(2);
+  if(p.charAt(0)==='0')p='20'+p.slice(1);
+  else if(p.length===10&&p.charAt(0)==='1')p='20'+p;
+  const url=location.origin+location.pathname;
+  const msg='أهلاً '+name+' 👋\nكودك في Vocab Blast: '+code+'\nافتح التطبيق واكتب الكود بس:\n'+url;
+  return 'https://wa.me/'+p+'?text='+encodeURIComponent(msg);
 }
 async function deleteClass(code,name){
   const f=await loadFB();
@@ -844,9 +866,10 @@ async function grammarTab(code){
     <input class="oinp" id="g2" placeholder="الاختيار 2" dir="ltr" style="text-align:left">
     <input class="oinp" id="g3" placeholder="الاختيار 3" dir="ltr" style="text-align:left">
     <input class="oinp" id="g4" placeholder="الاختيار 4" dir="ltr" style="text-align:left">
+    <input class="oinp" id="ge" placeholder="شرح الإجابة (اختياري) — يظهر للطالب لو غلط">
     <select class="oinp" id="ga"><option value="0">الصح: الاختيار 1</option><option value="1">الصح: الاختيار 2</option><option value="2">الصح: الاختيار 3</option><option value="3">الصح: الاختيار 4</option></select>
     <div class="acts"><button class="btn" data-ob="addgram">إضافة</button></div></div>
-    <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: القاعدة|السؤال|أ|ب|ج|د|رقم الصح (1-4)</p>
+    <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: القاعدة|السؤال|أ|ب|ج|د|رقم الصح (1-4)|الشرح (اختياري)</p>
     <textarea class="oinp" id="gb" placeholder="Present Simple|She ___ to school every day.|go|goes|going|gone|2"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulkgram">استيراد</button></div></div>
     <h3>الأسئلة (${gs.length})</h3>
@@ -859,7 +882,7 @@ async function addGram(list){
   const cur=await col.orderBy('n','desc').limit(1).get();
   let base=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
   const batch=f.db.batch();
-  list.forEach((g,i)=>batch.set(col.doc(),{rule:g.rule,q:g.q,opts:g.opts,ans:g.ans,n:base+i}));
+  list.forEach((g,i)=>batch.set(col.doc(),{rule:g.rule,q:g.q,opts:g.opts,ans:g.ans,exp:g.exp||'',n:base+i}));
   await batch.commit();
 }
 async function resTab(code){
@@ -912,14 +935,17 @@ const OB={
   defaults:async()=>{if(!confirm('استيراد '+DEFAULT.length+' كلمة في الدرس '+TLESS+'؟'))return;await addWords(DEFAULT.map(w=>({en:w.en,pos:w.pos,ar:w.ar,lesson:TLESS})));await wordsTab(TC.code);toast('تم الاستيراد ✅')},
   addstu:async()=>{
     const n=document.getElementById('sn').value.trim();
+    const ph=document.getElementById('sp').value.trim();
     if(n.length<2)return note('اكتب اسم الطالب');
-    const out=await addStudents([n]);
+    const out=await addStudents([{name:n,phone:ph}]);
     await studentsTab(TC.code);toast('كود '+out[0].name+': '+out[0].code);
   },
   bulkstu:async()=>{
-    const names=document.getElementById('sb').value.split('\n').map(x=>x.trim()).filter(x=>x.length>1);
-    if(!names.length)return note('اكتب أسماء، اسم في كل سطر');
-    const out=await addStudents(names);
+    const items=document.getElementById('sb').value.split('\n').map(x=>x.trim()).filter(x=>x.length>1)
+      .map(l=>{const p=l.split('|');return{name:(p[0]||'').trim(),phone:(p[1]||'').trim()}})
+      .filter(x=>x.name.length>1);
+    if(!items.length)return note('اكتب أسماء، اسم في كل سطر');
+    const out=await addStudents(items);
     await studentsTab(TC.code);toast('تم توليد '+out.length+' كود ✅');
   },
   addgram:async()=>{
@@ -928,14 +954,15 @@ const OB={
     const opts=[1,2,3,4].map(i=>document.getElementById('g'+i).value.trim());
     const ans=parseInt(document.getElementById('ga').value,10)||0;
     if(!q||opts.filter(Boolean).length<2)return note('اكتب السؤال واختيارين على الأقل');
-    await addGram([{rule,q,opts:opts.map((o,i)=>o||('—'+i)),ans}]);
+    const exp=document.getElementById('ge').value.trim();
+    await addGram([{rule,q,opts:opts.map((o,i)=>o||('—'+i)),ans,exp}]);
     await grammarTab(TC.code);toast('تمت الإضافة ✅');
   },
   bulkgram:async()=>{
     const list=[];
     document.getElementById('gb').value.split('\n').forEach(l=>{
       const p=l.split('|').map(s=>s&&s.trim());
-      if(p.length>=6&&p[1]&&p[2]&&p[3]){list.push({rule:p[0]||'',q:p[1],opts:[p[2],p[3],p[4]||'—',p[5]||'—'],ans:Math.max(0,Math.min(3,(parseInt(p[6],10)||1)-1))})}
+      if(p.length>=6&&p[1]&&p[2]&&p[3]){list.push({rule:p[0]||'',q:p[1],opts:[p[2],p[3],p[4]||'—',p[5]||'—'],ans:Math.max(0,Math.min(3,(parseInt(p[6],10)||1)-1)),exp:p[7]||''})}
     });
     if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: القاعدة|السؤال|أ|ب|ج|د|رقم الصح');
     await addGram(list);await grammarTab(TC.code);toast('تمت إضافة '+list.length+' سؤال ✅');
@@ -954,6 +981,11 @@ const OB={
   },
   setlesson:b=>{TLESS=b.dataset.v;wordsTab(TC.code)},
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
+  wastu:b=>{
+    const u=waLink(b.dataset.p,b.dataset.n,b.dataset.c);
+    if(!u)return toast('مفيش رقم واتساب للطالب ده');
+    window.open(u,'_blank');
+  },
   copystu:b=>{if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.t);toast('تم نسخ الكود ✅')},
   shareall:async()=>{
     const f=await loadFB();
@@ -1012,7 +1044,7 @@ async function loadWords(code){
     if(arr.length){setWords(arr);localStorage.setItem(WLS+code,JSON.stringify(arr))}
     try{
       const g=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
-      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0}});
+      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
       localStorage.setItem('vb_g_'+code,JSON.stringify(gq));setGram(gq);
     }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
