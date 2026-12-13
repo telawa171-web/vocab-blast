@@ -345,31 +345,6 @@ function pool(){
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
 function header(){const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent=`⭐ مستوى ${lv} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
 function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname'),rw=document.getElementById('wrow');if(w&&t&&rw){if(n){t.textContent=n;rw.hidden=false}else{rw.hidden=true}}}
-function applyTinfo(d){
-  d=d||{};window.TT=d;
-  setWish(d.teacher||'');
-  const n=document.getElementById('note');
-  if(n){const t=(d.tnote||'').trim();if(t){n.textContent='⚠️ '+t;n.hidden=false}else{n.hidden=true}}
-  const f=document.getElementById('foot'),fin=document.getElementById('fin');
-  if(f&&fin){
-    const bits=[];
-    if((d.teacher||'').trim())bits.push('<b style="color:var(--lime)">'+esc(d.teacher.trim())+'</b>');
-    if((d.tphone||'').trim())bits.push('<span dir="ltr">📞 '+esc(d.tphone.trim())+'</span>');
-    if((d.tplace||'').trim())bits.push('<span>📍 '+esc(d.tplace.trim())+'</span>');
-    if(bits.length){fin.innerHTML=bits.join('<span class="sep">•</span>');f.hidden=false}else{f.hidden=true}
-  }
-  try{localStorage.setItem('vb_tinfo',JSON.stringify(d))}catch(e){}
-}
-async function flushTinfo(){
-  try{
-    const raw=localStorage.getItem('vb_tinfo_pend');if(!raw)return;
-    const o=JSON.parse(raw);if(!o||!o.code)return;
-    const f=await loadFB();
-    await f.db.collection('classes').doc(o.code).set(o.d,{merge:true});
-    localStorage.removeItem('vb_tinfo_pend');
-  }catch(e){}
-}
-async function loadTinfo(code){try{const f=await loadFB();const cd=await f.db.collection('classes').doc(code).get();const d=cd.data()||{};if(TC&&TC.code===code)TC.teacher=d.teacher||'';applyTinfo(d)}catch(e){}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
 
 /* ============ الصفحة الرئيسية ============ */
@@ -627,6 +602,48 @@ const saveOL=()=>localStorage.setItem(LS,JSON.stringify(OL));
 const DEFAULT=W.map(w=>({en:w.en,pos:w.pos,ar:w.ar}));
 let fb=null,T=false,TC=null,RES=null,flushing=false,TLESS='1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function applyTinfo(d){
+  d=d||{};window.TT=d;
+  setWish(d.teacher||'');
+  var n=document.getElementById('note');
+  if(n){var t=(d.tnote||'').trim();if(t){n.textContent='⚠️ '+t;n.hidden=false}else{n.hidden=true}}
+  var f=document.getElementById('foot'),fin=document.getElementById('fin');
+  if(f&&fin){
+    while(fin.firstChild)fin.removeChild(fin.firstChild);
+    var add=function(tag,txt,st,dir){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(st)e.style.cssText=st;if(dir)e.dir=dir;return e};
+    var items=[];
+    if((d.teacher||'').trim())items.push(add('b',d.teacher.trim(),'color:var(--lime)'));
+    if((d.tphone||'').trim())items.push(add('span','📞 '+d.tphone.trim(),null,'ltr'));
+    if((d.tplace||'').trim())items.push(add('span','📍 '+d.tplace.trim()));
+    if(items.length){
+      items.forEach(function(el,i){
+        if(i){var s=document.createElement('span');s.className='sep';s.textContent='•';fin.appendChild(s)}
+        fin.appendChild(el);
+      });
+      f.hidden=false;
+    } else f.hidden=true;
+  }
+  try{localStorage.setItem('vb_tinfo',JSON.stringify(d))}catch(e){}
+}
+async function flushTinfo(){
+  try{
+    var raw=localStorage.getItem('vb_tinfo_pend');if(!raw)return;
+    var o=JSON.parse(raw);if(!o||!o.code)return;
+    var f=await loadFB();
+    await f.db.collection('classes').doc(o.code).set(o.d,{merge:true});
+    localStorage.removeItem('vb_tinfo_pend');
+  }catch(e){}
+}
+async function loadTinfo(code){
+  try{
+    var f=await loadFB();
+    var cd=await f.db.collection('classes').doc(code).get();
+    var d=cd.data()||{};
+    if(TC&&TC.code===code)TC.teacher=d.teacher||'';
+    applyTinfo(d);
+  }catch(e){}
+}
+
 const note=t=>{const m=document.getElementById('jm');if(m)m.textContent=t;else toast(t)};
 const fmt=d=>{try{const x=d&&d.toDate?d.toDate():d;return x?new Date(x).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'-'}catch(e){return '-'}};
 const mk=(en,pos,ar,i,lesson)=>({id:i,en,pos,ar,lesson:lesson||'1',parts:String(ar).replace(/\(.*?\)/g,'').split('/').map(s=>s.trim()).filter(Boolean)});
