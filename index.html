@@ -774,10 +774,13 @@ async function qsTab(code){
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
 /* ---- إشعارات ---- */
-function canNotify(){return ('Notification' in window)&&Notification.permission==='granted'}
+function androidNotif(){try{return (window.AndroidNotif&&window.AndroidNotif.show)?window.AndroidNotif:null}catch(e){return null}}
+function canNotify(){var A=androidNotif();if(A){try{return !!A.enabled()}catch(e){return true}}return ('Notification' in window)&&Notification.permission==='granted'}
 async function pushNote(title,body){
   try{
     if(!canNotify())return;
+    var A=androidNotif();
+    if(A){A.show(title,body);return}
     var reg=await navigator.serviceWorker.getRegistration();
     if(reg&&reg.showNotification){reg.showNotification(title,{body:body,icon:'icon-192.png',badge:'icon-192.png'})}
     else{new Notification(title,{body:body})}
@@ -785,6 +788,8 @@ async function pushNote(title,body){
 }
 async function askNotif(){
   try{
+    var A=androidNotif();
+    if(A){A.ask();return toast('وافق على إذن الإشعارات لو ظهرلك')}
     if(!('Notification' in window))return toast('الجهاز ده مش بيدعم الإشعارات');
     if(Notification.permission==='granted')return toast('الإشعارات مفعّلة ✅');
     var p=await Notification.requestPermission();
