@@ -344,6 +344,7 @@ function pool(){
   a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
 function header(){const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent=`⭐ مستوى ${lv} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname'),rw=document.getElementById('wrow');if(w&&t&&rw){if(n){t.textContent=n;rw.hidden=false}else{rw.hidden=true}}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
 
