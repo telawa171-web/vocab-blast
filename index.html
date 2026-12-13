@@ -792,7 +792,14 @@ function renderChat(){
     try{
       var f=await loadFB();
       var d=await f.db.collection('codes').doc(OL.code).get();
-      var msgs=((d.data()||{}).msgs||[]).filter(function(m){return m&&m.x});
+      var data=d.data()||{};
+      var msgs=(data.msgs||[]).filter(function(m){return m&&m.x});
+      if(data.reply){
+        var rat=(data.replyAt&&data.replyAt.seconds)?data.replyAt.seconds*1000:Number(data.replyAt||0);
+        var dup=false,rt=String(data.reply).trim();
+        msgs.forEach(function(m){if(m.r==='t'&&String(m.x||'').trim()===rt)dup=true});
+        if(!dup)msgs.push({r:'t',x:String(data.reply),at:rat});
+      }
       var seen={};mine.forEach(function(m){seen[(m.x||'').trim()]=1});
       var synced=msgs.filter(function(m){return m.r!=='s'||!seen[(m.x||'').trim()]});
       var all=mine.concat(synced).sort(function(a,b){return (a.at||0)-(b.at||0)});
