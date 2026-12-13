@@ -20,6 +20,7 @@ body{margin:0;min-height:100vh;font-family:system-ui,'Segoe UI',Tahoma,'Noto Nas
  radial-gradient(700px 500px at 8% 92%,rgba(0,229,255,.30),transparent),
  radial-gradient(500px 400px at 50% 50%,rgba(155,92,255,.28),transparent)}
 header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,5,36,.7);border-bottom:1px solid rgba(255,255,255,.1)}
+.cheer{margin-top:14px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,rgba(255,214,0,.16),rgba(255,46,147,.14));border:1px solid rgba(255,214,0,.4);color:var(--yellow);font-weight:900;font-size:1.05rem;text-align:center;line-height:1.65}
 .note{max-width:980px;margin:10px auto 0;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,214,0,.20),rgba(255,214,0,.07));border:1px solid rgba(255,214,0,.45);color:var(--yellow);font-weight:800;font-size:.95rem;line-height:1.65;text-align:center}
 .foot{max-width:980px;margin:26px auto 20px;padding:14px 12px 0;text-align:center;opacity:.88;font-size:.8rem;border-top:1px solid rgba(255,255,255,.12)}
 .foot .fin{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;line-height:1.7}
@@ -386,11 +387,18 @@ function wlist(q){q=q.trim().toLowerCase();
     return `<div class="wi" data-act="speak" data-t="${w.en}"><span class="dot ${c}"></span><b class="en">${w.en}${w.prep?' '+w.prep:''}</b><small>(${w.pos}${w.lesson&&w.lesson!=='1'?' • د'+w.lesson:''})</small><span class="a">${w.ar}</span></div>`}).join('')}
 
 /* ============ النتائج ============ */
+const CHEERS=['اجمد يا وحش 💪','وحّد الله 🤲','اذكر الله 🌿','صلّي على النبي ﷺ','الوقت من ذهب ⏳','الوقت كالسيف إن لم تقطعه قطعك ⚔️','ربنا يوفقك 🌟','كمّل كده وانت الأول 🥇','شغلك عاجبني 🔥','مذاكرة زي دي هتنفعك 🎯','خطوة كمان وتوصل 🚀','الجهد ما بيروحش هدر 💎','ركّز وانت تكسب 🧠','العلم نور 📚','برافو عليك 👏','ثبّت الكلمة في دمك 🧲','انجز حالاً، مفيش وقت للتردد ⏱️','قدها وقدود 💪'];
+function cheer(){
+  var nm='';try{nm=String((JSON.parse(localStorage.getItem('vb_ol')||'{}')||{}).name||'')}catch(e){}
+  var h=0;for(var i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))|0;
+  S.games=(S.games|0)+1;try{save()}catch(e){}
+  return CHEERS[Math.abs(h+S.games*7)%CHEERS.length];
+}
 function finish(o){stopT();S.xp+=o.score;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
-  app.innerHTML=`<div class="res q"><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>
+  app.innerHTML=`<div class="res q"><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2><div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
   ${o.missed.length?`<button class="btn pink" data-act="review">🎯 راجع أخطائي</button>`:''}<button class="btn ghost" data-act="home">🏠 الرئيسية</button></div></div>`}
@@ -705,7 +713,7 @@ function afterHome(){
   if(!ON)return;
   let html='';
   if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">جرّب التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
-  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="sync">🔄 تحديث الكلمات</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`}
+  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل معلمك</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث الكلمات</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`}
   else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
 }
@@ -725,7 +733,7 @@ async function flush(){
     let q=getQ();
     while(q.length){
       const r=q[0];
-      await f.db.collection('classes').doc(r.classId).collection('results').add({uid:u.uid,name:r.name,code:r.code,mode:r.mode,title:r.title,score:r.score,correct:r.correct,total:r.total,missed:r.missed,ts:new Date(r.t)});
+      await f.db.collection('classes').doc(r.classId).collection('results').add({uid:u.uid,name:r.name,code:r.code,mode:r.mode,title:r.title,q:r.q||'',score:r.score||0,correct:r.correct||0,total:r.total||0,missed:r.missed||[],ts:new Date(r.t)});
       q.shift();sent++;localStorage.setItem(QK,JSON.stringify(q));
     }
     if(sent)toast('☁️ تم إرسال نتيجتك للمعلم');
@@ -733,6 +741,68 @@ async function flush(){
 }
 addEventListener('online',()=>{flush()});
 
+/* ---- سؤال الطالب للمعلم ---- */
+function askScreen(){
+  view='ask';
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="back">⬅</button><div class="prog"><i style="width:100%"></i></div><b>✉️ اسأل معلمك</b></div>
+  <div class="q onscr">
+    <p class="sub">اكتب سؤالك، والمعلم هيشوفه في لوحة الأسئلة.</p>
+    <textarea class="oinp" id="askq" placeholder="مثال: مش فاهم الفرق بين in و on"></textarea>
+    <div class="acts"><button class="btn" data-oa="doask">إرسال</button><button class="btn ghost" data-oa="back">رجوع</button></div>
+    <div class="msg" id="jm"></div>
+  </div>`;
+}
+function doAsk(){
+  var el=document.getElementById('askq'),t=el?el.value:'';
+  if(t.trim().length<3)return toast('اكتب سؤالك الأول');
+  var q=getQ();
+  q.push({code:OL.code,classId:OL.classId||OL.code,name:OL.name,mode:'question',title:'سؤال',q:t.trim(),t:Date.now()});
+  localStorage.setItem(QK,JSON.stringify(q));flush();
+  toast('اترسل سؤالك للمعلم ✅');home();
+}
+async function qsTab(code){
+  try{
+    var f=await loadFB();
+    var rs=await f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(200).get();
+    var list=rs.docs.map(function(d){var o=d.data();o.id=d.id;return o}).filter(function(r){return r.mode==='question'});
+    document.getElementById('tb').innerHTML='<p class="sub">'+(list.length?'عندك '+list.length+' سؤال':'مفيش أسئلة لسه')+'</p>'+
+      '<div class="wl">'+list.map(function(r){
+        return '<div class="wi" style="align-items:flex-start"><div style="flex:1;text-align:right"><b>'+esc(r.name||'')+'</b>'+
+        '<div style="opacity:.85;margin-top:6px;line-height:1.6">'+esc(r.q||'')+'</div>'+
+        '<small style="opacity:.6">'+fmt(r.ts)+'</small></div>'+
+        '<button class="ochip" data-ob="delq" data-i="'+esc(r.id)+'">🗑️</button></div>'}).join('')+'</div>';
+  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
+}
+/* ---- إشعارات ---- */
+function canNotify(){return ('Notification' in window)&&Notification.permission==='granted'}
+async function pushNote(title,body){
+  try{
+    if(!canNotify())return;
+    var reg=await navigator.serviceWorker.getRegistration();
+    if(reg&&reg.showNotification){reg.showNotification(title,{body:body,icon:'icon-192.png',badge:'icon-192.png'})}
+    else{new Notification(title,{body:body})}
+  }catch(e){}
+}
+async function askNotif(){
+  try{
+    if(!('Notification' in window))return toast('الجهاز ده مش بيدعم الإشعارات');
+    if(Notification.permission==='granted')return toast('الإشعارات مفعّلة ✅');
+    var p=await Notification.requestPermission();
+    toast(p==='granted'?'تم تفعيل الإشعارات ✅':'الإشعارات مرفوضة، فعّلها من إعدادات المتصفح');
+    if(p==='granted')pushNote('Vocab Blast','تمام، هنبلغك أول ما ينزل جديد 🎯');
+  }catch(e){toast('مش قادر أفعّل الإشعارات')}
+}
+async function checkNew(){
+  try{
+    if(!ON||T||!OL.code||!canNotify())return;
+    var f=await loadFB(),cid=OL.classId||OL.code;
+    var w=await f.db.collection('classes').doc(cid).collection('words').get();
+    var g=await f.db.collection('classes').doc(cid).collection('grammar').get();
+    var n=w.size+g.size,key='vb_seen_'+cid,prev=parseInt(localStorage.getItem(key)||'-1',10);
+    localStorage.setItem(key,String(n));
+    if(prev>=0&&n>prev)pushNote('Vocab Blast','المعلم أضاف '+(n-prev)+' جديد، افتح وذاكر 🎯');
+  }catch(e){}
+}
 /* ---- شاشات الطالب ---- */
 function joinScreen(){view='join';
   app.innerHTML=`<div class="q onscr"><h2>🎓 دخول بالكود</h2><p class="sub">اكتب الكود اللي خدهولك المعلم.</p>
@@ -833,9 +903,9 @@ async function teacherInfo(){
 async function classView(code,name,tab){
   TC={code,name};view='class';tab=tab||'words';loadTinfo(code);
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b>${esc(name)}</b></div>
-  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
+  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
-  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):await resTab(code);
+  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):await resTab(code);
 }
 async function wordsTab(code){
   try{
@@ -966,7 +1036,7 @@ async function resTab(code){
     const [rs,ss]=await Promise.all([
       f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(500).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
-    const R=rs.docs.map(d=>d.data()),st={};
+    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'),st={};
     const ent=(key,name)=>st[key]||(st[key]={key,name,n:0,xp:0,c:0,t:0,last:null,miss:{}});
     ss.docs.forEach(d=>{const x=d.data();ent(x.code||d.id,x.name)});
     R.forEach(r=>{const s=ent(r.code||r.name,r.name);s.n++;s.xp+=r.score||0;s.c+=r.correct||0;s.t+=r.total||0;if(r.ts)s.last=r.ts;(r.missed||[]).forEach(m=>s.miss[m]=(s.miss[m]||0)+1)});
@@ -994,6 +1064,10 @@ const OB={
   opencls:b=>classView(b.dataset.c,b.dataset.n,'words'),
   tab:b=>classView(TC.code,TC.name,b.dataset.t),
   tinfo:()=>teacherInfo(),
+  ask:()=>askScreen(),
+  doask:()=>doAsk(),
+  notif:()=>askNotif(),
+  delq:async b=>{if(!confirm('تحذف السؤال؟'))return;try{const f=await loadFB();await f.db.collection('classes').doc(TC.code).collection('results').doc(b.dataset.i).delete();qsTab(TC.code)}catch(e){toast('تعذر الحذف')}},
   backcls:()=>classView(TC.code,TC.name,'words'),
   savetinfo:async()=>{
     const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
@@ -1152,7 +1226,7 @@ finish=function(o){_finish(o);afterFinish(o)};
 window.OL={joinScreen,tloginScreen,panel,afterHome};
 applyTinfo(OL.tinfo||{});flushTinfo();
 if(ON&&view==='home')home();
-if(ON&&OL.code){
+if(ON&&OL.code){setTimeout(checkNew,5000);setInterval(checkNew,300000);
   loadFB().then(f=>{
     f.auth.onAuthStateChanged(u=>{
       T=!!u&&!u.isAnonymous;
