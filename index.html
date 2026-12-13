@@ -549,13 +549,13 @@ function prepShow(){
   app.innerHTML=topbar(PQ.i,PQ.list.length)+`<div class="hud"><span class="chip">🏆 ${PQ.score}</span><span class="chip">🔗 حروف الجر</span></div>
   <div class="q"><span class="tag">اختار حرف الجر الصح</span><div class="big en">${q.w.en} ___</div><div class="sub">${q.w.ar}</div></div>
   <div class="opts">${q.opts.map((o,i)=>`<button class="opt en" data-act="pans" data-i="${i}"><kbd>${i+1}</kbd><span>${o}</span></button>`).join('')}</div>`;
-  speak(q.w.en+' '+q.w.prep)}
+  }
 function prepAns(i){
   const q=PQ.list[PQ.i];if(!q||q.done)return;q.done=true;
   const ok=q.opts[i]===q.w.prep,bs=[...document.querySelectorAll('.opt')],gi=q.opts.indexOf(q.w.prep);
   if(bs[gi])bs[gi].classList.add('good');
   if(ok){PQ.score+=10;PQ.ok++;sOK()}
-  else{if(bs[i])bs[i].classList.add('bad');PQ.missed.push(q.w);sBAD();speak(q.w.en+' '+q.w.prep)}
+  else{if(bs[i])bs[i].classList.add('bad');PQ.missed.push(q.w);sBAD();speak(q.w.en)}
   rec(q.w.id,ok);
   setTimeout(()=>{PQ.i++;prepShow()},ok?700:1700)}
 
@@ -603,7 +603,7 @@ const actions={
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
   opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),gnext:()=>{GR.i++;gramShow()},
-  check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;Sp.hint=Math.min(Sp.hint+1,w.en.length-1);$('#pat').textContent=pat(w,Sp.hint)},
+  check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;if(Sp.hint>=1)return toast('التلميح حرف واحد بس');Sp.hint=1;$('#pat').textContent=pat(w,1)},
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
   mpick:mPick};
