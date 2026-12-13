@@ -772,9 +772,9 @@ function sidNew(){return 's'+Date.now().toString(36)+Math.random().toString(36).
 async function sessionSend(ev){
   try{
     if(!ON||T||!OL.code||!OL.name||!SID)return;
+    var nm=OL.name,cd=OL.code,cid=OL.classId||OL.code,cls=OL.cls||'',ss=SID;
     var f=await loadFB();var u=await ensureAuth();
-    var cid=OL.classId||OL.code;
-    await f.db.collection('classes').doc(cid).collection('results').add({uid:u.uid,name:OL.name,code:OL.code,mode:'session',ev:ev,sid:SID,cls:OL.cls||'',ts:new Date()});
+    await f.db.collection('classes').doc(cid).collection('results').add({uid:u.uid,name:nm,code:cd,mode:'session',ev:ev,sid:ss,cls:cls,ts:new Date()});
   }catch(e){}
 }
 function sessionStart(){
@@ -793,43 +793,52 @@ async function anaTab(code){
   try{
     var f=await loadFB();
     var rr=await Promise.all([
-      f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(1500).get(),
+      f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(3000).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
     var all=rr[0].docs.map(function(d){return d.data()});
     var ms=function(t){try{return t&&t.seconds?t.seconds*1000:(t?new Date(t).getTime():0)}catch(e){return 0}};
+    var now=Date.now(),GAP=2.5;
     var S={};
-    var ent=function(k,n){if(!S[k])S[k]={name:n||k,sess:{},miss:{},last:0};if(n)S[k].name=n;return S[k]};
+    var ent=function(k,n){if(!S[k])S[k]={name:n||k,sess:{},miss:{},last:0,lastOut:0};if(n)S[k].name=n;return S[k]};
     rr[1].docs.forEach(function(d){var x=d.data();ent(x.code||d.id,x.name)});
     all.forEach(function(r){
       var s=ent(r.code||r.name,r.name),t=ms(r.ts);
       if(t&&(!s.last||t>s.last))s.last=t;
       if(r.mode==='session'){
-        var k=r.sid||('x'+t),g=s.sess[k]||(s.sess[k]={a:0,b:0});
-        if(t){if(!g.a||t<g.a)g.a=t;if(t>g.b)g.b=t}
+        if(!t)return;
+        var k=r.sid||('x'+t),g=s.sess[k]||(s.sess[k]=[]);
+        g.push({t:t,e:r.ev||'beat'});
+        if(r.ev==='out'&&t>s.lastOut)s.lastOut=t;
       }else if(r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'){
         (r.missed||[]).forEach(function(m){s.miss[m]=(s.miss[m]||0)+1});
       }
     });
     var rows=Object.keys(S).map(function(k){
-      var s=S[k],mins=0,n=0,lastIn=0,lastOut=0;
+      var s=S[k],total=0,best=null;
       Object.keys(s.sess).forEach(function(id){
-        var g=s.sess[id];if(!g.a)return;
-        n++;mins+=Math.min(Math.max(0,(g.b-g.a)/60000),180);
-        if(g.a>lastIn){lastIn=g.a;lastOut=g.b}
+        var evs=s.sess[id].slice().sort(function(a,b){return a.t-b.t});
+        if(!evs.length)return;
+        var act=0;
+        for(var i=1;i<evs.length;i++){
+          var gap=(evs[i].t-evs[i-1].t)/60000;
+          if(gap>0)act+=Math.min(gap,GAP);
+        }
+        total+=act;
+        if(!best||evs[0].t>best.first)best={first:evs[0].t,act:act,lastEv:evs[evs.length-1]};
       });
+      var live=best&&best.lastEv.e!=='out'&&(now-best.lastEv.t)<5*60000;
       var top=Object.keys(s.miss).sort(function(a,b){return s.miss[b]-s.miss[a]}).slice(0,3).map(function(w){return w+' ('+s.miss[w]+')'}).join('، ');
-      return {name:s.name,n:n,mins:Math.round(mins),lastIn:lastIn,lastOut:lastOut,last:s.last,top:top};
+      return {name:s.name,mins:Math.round(total),first:best?best.first:0,lastLen:best?Math.round(best.act):0,lastOut:s.lastOut,live:live,last:s.last,top:top};
     }).sort(function(a,b){return b.last-a.last});
-    el.innerHTML='<p class="sub">دخول وخروج كل طالب، والوقت اللي قعد فيه، وأكتر الكلمات اللي بيغلط فيها.</p>'+
-    '<table class="tbl"><thead><tr><th>الطالب</th><th>آخر دخول</th><th>آخر خروج</th><th>آخر جلسة</th><th>الإجمالي</th><th>أكتر غلط</th></tr></thead><tbody>'+
+    el.innerHTML='<p class="sub">وقت النشاط تقديري: بيحسب الوقت اللي التطبيق كان مفتوح فيه فعلاً، والفواصل الطويلة مش بتتحسب. مبني على آخر '+all.length+' سجل في الفصل.</p>'+
+    '<table class="tbl"><thead><tr><th>الطالب</th><th>آخر دخول</th><th>آخر خروج</th><th>آخر جلسة</th><th>وقت النشاط</th><th>أكتر غلط</th></tr></thead><tbody>'+
     (rows.map(function(r){
-      var lastLen=r.lastIn?Math.max(0,Math.round((r.lastOut-r.lastIn)/60000))+' د':'-';
-      return '<tr><td>'+esc(r.name)+'</td><td>'+(r.lastIn?fmt(new Date(r.lastIn)):'-')+'</td><td>'+(r.lastOut?fmt(new Date(r.lastOut)):'-')+'</td><td>'+lastLen+'</td><td>'+r.mins+' د</td><td class="sub">'+esc(r.top||'-')+'</td></tr>';
+      var outCell=r.live?'<span style="color:var(--lime)">داخل دلوقتي</span>':(r.lastOut?fmt(new Date(r.lastOut)):'-');
+      return '<tr><td>'+esc(r.name)+'</td><td>'+(r.first?fmt(new Date(r.first)):'-')+'</td><td>'+outCell+'</td><td>'+(r.first?r.lastLen+' د':'-')+'</td><td>'+r.mins+' د</td><td class="sub">'+esc(r.top||'-')+'</td></tr>';
     }).join('')||'<tr><td colspan="6">مفيش بيانات لسه</td></tr>')+
     '</tbody></table>';
   }catch(e){el.innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
-
 function chatKey(){return 'vb_chat_'+OL.code}
 function chatLocal(){try{return JSON.parse(localStorage.getItem(chatKey())||'[]')}catch(e){return[]}}
 function chatSave(a){try{localStorage.setItem(chatKey(),JSON.stringify(a.slice(-200)))}catch(e){}}
@@ -1301,7 +1310,7 @@ const OA={
   tlogout:async()=>{try{const f=await loadFB();await f.auth.signOut()}catch(e){}T=false;TC=null;applyTinfo({});setWords(DEFAULT);home()},
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
-  leave:()=>{try{sessionSend('out');SID=null}catch(e){}if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
+  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){try{sessionSend('out')}catch(e){}SID=null;OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
   ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),myreply:()=>checkReply(true),chat:()=>chatScreen(),sendchat:()=>sendChat(),
   hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
