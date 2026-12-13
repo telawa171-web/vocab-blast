@@ -775,6 +775,7 @@ async function qsTab(code){
 }
 /* ---- إشعارات ---- */
 function androidNotif(){try{return (window.AndroidNotif&&window.AndroidNotif.show)?window.AndroidNotif:null}catch(e){return null}}
+function setAndroidClass(){try{if(window.AndroidNotif&&window.AndroidNotif.setClass&&window.OL&&OL&&OL.code)window.AndroidNotif.setClass(OL.classId||OL.code)}catch(e){}}
 function canNotify(){var A=androidNotif();if(A){try{return !!A.enabled()}catch(e){return true}}return ('Notification' in window)&&Notification.permission==='granted'}
 async function pushNote(title,body){
   try{
@@ -837,7 +838,7 @@ async function doJoin(){
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
-    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();
+    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();setAndroidClass();
     toast('أهلاً '+d.name+' 👋');home();
   }catch(e){note('حصل خطأ: '+(e.code||e.message||e))}
 }
@@ -1229,7 +1230,7 @@ finish=function(o){_finish(o);afterFinish(o)};
 
 /* ---- تشغيل ---- */
 window.OL={joinScreen,tloginScreen,panel,afterHome};
-applyTinfo(OL.tinfo||{});flushTinfo();
+applyTinfo(OL.tinfo||{});flushTinfo();setAndroidClass();
 if(ON&&view==='home')home();
 if(ON&&OL.code){setTimeout(checkNew,5000);setInterval(checkNew,300000);
   loadFB().then(f=>{
