@@ -330,7 +330,18 @@ const cfg={scope:'all',count:10,lesson:'',rule:''};
 let view='home',TM=null,TO=null,LAST=null;
 const stopT=()=>{clearInterval(TM);clearTimeout(TO);try{speechSynthesis.cancel()}catch(e){}};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
-function speak(t){if(S.mute)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function speak(t){
+  if(S.mute)return;
+  try{if(window.AndroidTTS&&window.AndroidTTS.speak){window.AndroidTTS.speak(String(t));return}}catch(e){}
+  try{
+    if(!('speechSynthesis' in window))return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(String(t));
+    u.lang='en-US';u.rate=.85;
+    speechSynthesis.speak(u);
+    if(speechSynthesis.paused)speechSynthesis.resume();
+  }catch(e){}
+}
 let ac;function beep(f,d,type='sine',v=.08){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
 const sOK=()=>{beep(660,.12);setTimeout(()=>beep(990,.18),90)};
 const sBAD=()=>beep(160,.3,'sawtooth',.07);
