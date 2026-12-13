@@ -20,6 +20,10 @@ body{margin:0;min-height:100vh;font-family:system-ui,'Segoe UI',Tahoma,'Noto Nas
  radial-gradient(700px 500px at 8% 92%,rgba(0,229,255,.30),transparent),
  radial-gradient(500px 400px at 50% 50%,rgba(155,92,255,.28),transparent)}
 header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,5,36,.7);border-bottom:1px solid rgba(255,255,255,.1)}
+.chatbox{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.bub{max-width:82%;padding:10px 12px;border-radius:14px;line-height:1.7;font-size:.95rem;word-break:break-word;white-space:pre-wrap}
+.bub.me{align-self:flex-start;background:linear-gradient(135deg,rgba(0,229,255,.20),rgba(155,92,255,.20));border:1px solid rgba(0,229,255,.35)}
+.bub.te{align-self:flex-end;background:rgba(182,255,0,.12);border:1px solid rgba(182,255,0,.30);color:var(--lime)}
 .repcard{margin:10px auto 0;max-width:980px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,rgba(0,229,255,.14),rgba(155,92,255,.14));border:1px solid rgba(0,229,255,.45);text-align:right}
 .repcard b{color:var(--cyan)}
 .cheer{margin-top:14px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,rgba(255,214,0,.16),rgba(255,46,147,.14));border:1px solid rgba(255,214,0,.4);color:var(--yellow);font-weight:900;font-size:1.05rem;text-align:center;line-height:1.65}
@@ -727,7 +731,7 @@ function afterHome(){
   if(!ON)return;
   let html='';
   if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">👀 معاينة</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
-  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="myreply">📩 رد</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
+  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="chat">💬 محادثة</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
     if(window.LASTREPLY)html+=`<div class="repcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📩 رد المعلم</b><button class="ochip" data-oa="hiderep">✕</button></div><div style="margin-top:8px;line-height:1.75">${esc(window.LASTREPLY.text)}</div></div>`}
   else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
@@ -760,6 +764,57 @@ addEventListener('online',()=>{flush()});
 
 /* ---- سؤال الطالب للمعلم ---- */
 /* ---- بيانات الطالب ---- */
+/* ---- محادثة الطالب مع المعلم ---- */
+function chatKey(){return 'vb_chat_'+(OL.classId||OL.code)}
+function chatLocal(){try{return JSON.parse(localStorage.getItem(chatKey())||'[]')}catch(e){return[]}}
+function chatSave(a){try{localStorage.setItem(chatKey(),JSON.stringify(a.slice(-200)))}catch(e){}}
+function chatScreen(){
+  view='chat';
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="back">⬅</button><div class="prog"><i style="width:100%"></i></div><b>💬 محادثة المعلم</b></div>
+  <div id="chatbox" class="chatbox"><p class="sub">⏳</p></div>
+  <div class="acts" style="margin-top:10px"><input class="oinp" id="chatmsg" placeholder="اكتب سؤالك..." style="flex:1;margin:0"><button class="btn" data-oa="sendchat">إرسال</button></div>`;
+  renderChat();
+}
+function renderChat(){
+  var box=document.getElementById('chatbox');
+  if(!box)return;
+  var mine=chatLocal();
+  var draw=function(list){
+    if(!list.length){box.innerHTML='<p class="sub" style="text-align:center">لسه مفيش كلام. اكتب سؤالك تحت.</p>';return}
+    box.innerHTML=list.map(function(m){
+      var me=(m.r==='s');
+      return '<div class="bub '+(me?'me':'te')+'">'+esc(m.x)+'</div>';
+    }).join('');
+    box.scrollTop=box.scrollHeight;
+  };
+  draw(mine);
+  (async function(){
+    try{
+      var f=await loadFB();
+      var d=await f.db.collection('codes').doc(OL.code).get();
+      var msgs=((d.data()||{}).msgs||[]).filter(function(m){return m&&m.x});
+      var seen={};mine.forEach(function(m){seen[(m.x||'').trim()]=1});
+      var synced=msgs.filter(function(m){return m.r!=='s'||!seen[(m.x||'').trim()]});
+      var all=mine.concat(synced).sort(function(a,b){return (a.at||0)-(b.at||0)});
+      draw(all);
+    }catch(e){}
+  })();
+}
+function sendChat(){
+  var el=document.getElementById('chatmsg');
+  var t=(el?el.value:'').trim();
+  if(t.length<2)return toast('اكتب رسالتك');
+  var mine=chatLocal();
+  mine.push({r:'s',x:t,at:Date.now()});
+  chatSave(mine);
+  var q=getQ();
+  q.push({code:OL.code,classId:OL.classId||OL.code,name:OL.name,mode:'question',title:'سؤال',q:t,t:Date.now()});
+  localStorage.setItem(QK,JSON.stringify(q));flush();
+  if(el)el.value='';
+  renderChat();
+  toast('اتبعتت للمعلم');
+}
+
 function meScreen(){
   view='me';
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="back">⬅</button><div class="prog"><i style="width:100%"></i></div><b>👤 بياناتي</b></div>
@@ -1167,7 +1222,7 @@ const OA={
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
   leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
-  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),myreply:()=>checkReply(true),
+  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),myreply:()=>checkReply(true),chat:()=>chatScreen(),sendchat:()=>sendChat(),
   hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
 };
@@ -1183,7 +1238,11 @@ const OB={
     const v=txt.trim();if(v.length<1)return;
     try{
       const f=await loadFB();const u=f.auth.currentUser;
-      await f.db.collection('codes').doc(code).set({reply:v,replyAt:new Date(),replyTo:qid},{merge:true});
+      var cdoc=await f.db.collection('codes').doc(code).get();
+      var msgs=(((cdoc.data()||{}).msgs)||[]).slice(-150);
+      if(qt)msgs.push({r:'s',x:qt,at:Date.now()});
+      msgs.push({r:'t',x:v,at:Date.now()+1});
+      await f.db.collection('codes').doc(code).set({reply:v,replyAt:new Date(),replyTo:qid,msgs:msgs},{merge:true});
       await f.db.collection('classes').doc(TC.code).collection('results').add({uid:(u&&u.uid)||'teacher',name:name,code:code,mode:'answered',title:'answered',q:qt,a:v,score:0,correct:0,total:0,missed:[],ts:new Date()});
       await f.db.collection('classes').doc(TC.code).collection('results').doc(qid).delete();
       toast('اتبعت الرد ✅');qsTab(TC.code);
