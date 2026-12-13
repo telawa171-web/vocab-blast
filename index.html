@@ -20,6 +20,9 @@ body{margin:0;min-height:100vh;font-family:system-ui,'Segoe UI',Tahoma,'Noto Nas
  radial-gradient(700px 500px at 8% 92%,rgba(0,229,255,.30),transparent),
  radial-gradient(500px 400px at 50% 50%,rgba(155,92,255,.28),transparent)}
 header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,5,36,.7);border-bottom:1px solid rgba(255,255,255,.1)}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.wish{font-size:10.5px;line-height:1.25;letter-spacing:.05em;opacity:.85;font-style:italic;direction:ltr;text-align:left}
+.wish b{color:var(--lime);font-weight:800;letter-spacing:.08em;font-style:normal}
 .hin{max-width:980px;margin:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font-family:system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:1.5rem;direction:ltr;background:linear-gradient(90deg,var(--cyan),var(--lime),var(--yellow),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(0,229,255,.5))}
 .chips{display:flex;gap:8px;align-items:center}
@@ -208,7 +211,7 @@ h1.hero span{display:inline-block;animation:floatY 3.6s ease-in-out infinite}
 <div class="bg"></div>
 <canvas id="cf"></canvas>
 <header><div class="hin">
-  <div class="logo" data-act="home" style="cursor:pointer" title="الرئيسية">VOCAB BLAST ⚡</div>
+  <div class="brand"><div class="logo" data-act="home" style="cursor:pointer" title="الرئيسية">VOCAB BLAST ⚡</div><div class="wish" id="wish" hidden><span>With Best Wishes</span> <b id="tname"></b></div></div>
   <div class="chips"><span class="chip" id="lvl"></span><button class="chip" data-act="mute" id="mutebtn">🔊</button></div>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -334,6 +337,8 @@ function pool(){
   a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
 function header(){const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent=`⭐ مستوى ${lv} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
+function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname');if(w&&t){if(n){t.textContent=n;w.hidden=false}else{w.hidden=true}}}
+async function loadTeacherName(code){try{const f=await loadFB();const cd=await f.db.collection('classes').doc(code).get();const t=(cd.data()||{}).teacher||'';if(TC&&TC.code===code)TC.teacher=t;setWish(t)}catch(e){}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
 
 /* ============ الصفحة الرئيسية ============ */
@@ -706,7 +711,9 @@ async function doJoin(){
       const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
       localStorage.setItem('vb_g_'+d.classId,JSON.stringify(gq));setGram(gq);
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
-    OL={name:d.name,code,cls:d.className||'',classId:d.classId};saveOL();
+    let tn='';try{const cd=await f.db.collection('classes').doc(d.classId).get();tn=(cd.data()||{}).teacher||''}catch(e){}
+    setWish(tn);
+    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:tn};saveOL();
     toast('أهلاً '+d.name+' 👋');home();
   }catch(e){note('حصل خطأ: '+(e.code||e.message||e))}
 }
@@ -757,9 +764,9 @@ async function newClass(){
 
 /* ---- صفحة الفصل ---- */
 async function classView(code,name,tab){
-  TC={code,name};view='class';tab=tab||'words';
+  TC={code,name};view='class';tab=tab||'words';loadTeacherName(code);
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b>${esc(name)}</b></div>
-  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button></div>
+  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip" data-ob="setteacher">✍️ اسم المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
   tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):await resTab(code);
 }
@@ -910,14 +917,22 @@ const OA={
   join:joinScreen,tlogin:tloginScreen,
   back:()=>home(),dojoin:doJoin,dotlogin:doTlogin,
   panel:()=>panel(),newclass:newClass,
-  tlogout:async()=>{try{const f=await loadFB();await f.auth.signOut()}catch(e){}T=false;TC=null;setWords(DEFAULT);home()},
+  tlogout:async()=>{try{const f=await loadFB();await f.auth.signOut()}catch(e){}T=false;TC=null;setWish('');setWords(DEFAULT);home()},
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
-  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();setWords(DEFAULT);home()}}
+  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();setWish('');setWords(DEFAULT);home()}}
 };
 const OB={
   opencls:b=>classView(b.dataset.c,b.dataset.n,'words'),
   tab:b=>classView(TC.code,TC.name,b.dataset.t),
+  setteacher:async()=>{
+    const cur=(TC&&TC.teacher)||localStorage.getItem('vb_teacher')||'';
+    const n=prompt('اسم المدرس زي ما يظهر للطلاب تحت Vocab Blast (مثال: Ahmed El Assal)',cur);
+    if(n===null)return;
+    const v=n.trim();
+    try{const f=await loadFB();await f.db.collection('classes').doc(TC.code).set({teacher:v},{merge:true});TC.teacher=v;setWish(v);toast(v?'تم ✅':'تم الحذف')}
+    catch(e){toast('تعذر الحفظ')}
+  },
   copy:b=>{if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.t);toast('تم نسخ الكود ✅')},
   share:b=>{const t='كود فصل Vocab Blast: '+b.dataset.t;if(navigator.share)navigator.share({text:t});else{navigator.clipboard&&navigator.clipboard.writeText(t);toast('تم نسخ الرسالة')}},
   addw:async()=>{
@@ -1059,6 +1074,7 @@ finish=function(o){_finish(o);afterFinish(o)};
 
 /* ---- تشغيل ---- */
 window.OL={joinScreen,tloginScreen,panel,afterHome};
+setWish(OL.teacher||'');
 if(ON&&view==='home')home();
 if(ON&&OL.code){
   loadFB().then(f=>{
