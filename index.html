@@ -1097,16 +1097,14 @@ const OA={
   tlogout:async()=>{try{const f=await loadFB();await f.auth.signOut()}catch(e){}T=false;TC=null;applyTinfo({});setWords(DEFAULT);home()},
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
-  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}}
+  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
+  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),
+  hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()}
 };
 const OB={
   opencls:b=>classView(b.dataset.c,b.dataset.n,'words'),
   tab:b=>classView(TC.code,TC.name,b.dataset.t),
   tinfo:()=>teacherInfo(),
-  ask:()=>askScreen(),
-  doask:()=>doAsk(),
-  notif:()=>askNotif(),
-  hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   ansq:async b=>{
     const code=b.dataset.c,name=b.dataset.n,qid=b.dataset.i;
     if(!code)return toast('مفيش كود للطالب ده');
