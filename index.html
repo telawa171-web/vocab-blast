@@ -727,7 +727,7 @@ function afterHome(){
   if(!ON)return;
   let html='';
   if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">👀 معاينة</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
-  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
+  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
     if(window.LASTREPLY)html+=`<div class="repcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📩 رد المعلم</b><button class="ochip" data-oa="hiderep">✕</button></div><div style="margin-top:8px;line-height:1.75">${esc(window.LASTREPLY.text)}</div></div>`}
   else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
@@ -749,7 +749,7 @@ async function flush(){
     let q=getQ();
     while(q.length){
       const r=q[0];
-      await f.db.collection('classes').doc(r.classId).collection('results').add({uid:u.uid,name:r.name,code:r.code,mode:r.mode,title:r.title,q:r.q||'',score:r.score||0,correct:r.correct||0,total:r.total||0,missed:r.missed||[],ts:new Date(r.t)});
+      await f.db.collection('classes').doc(r.classId).collection('results').add({uid:u.uid,name:r.name,code:r.code,mode:r.mode,title:r.title,q:r.q||'',phone:r.phone||'',score:r.score||0,correct:r.correct||0,total:r.total||0,missed:r.missed||[],ts:new Date(r.t)});
       q.shift();sent++;localStorage.setItem(QK,JSON.stringify(q));
     }
     if(sent)toast('☁️ تم إرسال نتيجتك للمعلم');
@@ -758,6 +758,31 @@ async function flush(){
 addEventListener('online',()=>{flush()});
 
 /* ---- سؤال الطالب للمعلم ---- */
+/* ---- بيانات الطالب ---- */
+function meScreen(){
+  view='me';
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="back">⬅</button><div class="prog"><i style="width:100%"></i></div><b>👤 بياناتي</b></div>
+  <div class="q onscr">
+    <p class="sub">عدّل اسمك أو رقم واتسابك، والمعلم هيشوف التعديل.</p>
+    <p class="sub" style="margin-top:14px">الاسم</p>
+    <input class="oinp" id="me_n" value="${esc(OL.name||'')}" placeholder="اسمك">
+    <p class="sub" style="margin-top:14px">رقم واتساب</p>
+    <input class="oinp" id="me_p" value="${esc(OL.phone||'')}" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:left">
+    <div class="acts"><button class="btn" data-oa="saveme">حفظ</button></div>
+    <div class="msg" id="jm"></div>
+  </div>`;
+}
+function doSaveMe(){
+  var n=(document.getElementById('me_n')||{}).value||'';
+  var p=(document.getElementById('me_p')||{}).value||'';
+  n=n.trim();p=p.trim();
+  if(n.length<2)return toast('اكتب اسمك');
+  OL.name=n;OL.phone=p;saveOL();
+  var q=getQ();
+  q.push({code:OL.code,classId:OL.classId||OL.code,name:n,phone:p,mode:'profile',title:'profile',q:'',t:Date.now()});
+  localStorage.setItem(QK,JSON.stringify(q));flush();
+  toast('اتحفظت بياناتك');home();
+}
 function askScreen(){
   view='ask';
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="back">⬅</button><div class="prog"><i style="width:100%"></i></div><b>✉️ اسأل معلمك</b></div>
@@ -984,8 +1009,32 @@ async function addWords(list){
   list.forEach((w,i)=>batch.set(col.doc(),{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||TC.lesson||'1',n:base+i}));
   await batch.commit();
 }
+async function applyProfiles(code){
+  try{
+    const f=await loadFB();
+    const rs=await f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(200).get();
+    const pend=rs.docs.filter(function(d){return d.data().mode==='profile'});
+    if(!pend.length)return;
+    const ss=await f.db.collection('classes').doc(code).collection('students').get();
+    let n=0;
+    for(const d of pend){
+      const x=d.data();
+      const st=ss.docs.filter(function(s){return s.data().code===x.code})[0];
+      if(st){
+        const u={};
+        if(x.name)u.name=x.name;
+        if(x.phone!==undefined)u.phone=x.phone||'';
+        if(Object.keys(u).length)await st.ref.set(u,{merge:true});
+      }
+      await f.db.collection('classes').doc(code).collection('results').doc(d.id).delete();
+      n++;
+    }
+    if(n)toast('تم تحديث بيانات '+n+' طالب');
+  }catch(e){}
+}
 async function studentsTab(code){
   try{
+    await applyProfiles(code);
     const f=await loadFB();
     const s=await f.db.collection('classes').doc(code).collection('students').get();
     const list=s.docs.map(d=>({id:d.id,...d.data()}));
@@ -1080,7 +1129,7 @@ async function resTab(code){
     const [rs,ss]=await Promise.all([
       f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(500).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
-    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'),st={};
+    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'),st={};
     const ent=(key,name)=>st[key]||(st[key]={key,name,n:0,xp:0,c:0,t:0,last:null,miss:{}});
     ss.docs.forEach(d=>{const x=d.data();ent(x.code||d.id,x.name)});
     R.forEach(r=>{const s=ent(r.code||r.name,r.name);s.n++;s.xp+=r.score||0;s.c+=r.correct||0;s.t+=r.total||0;if(r.ts)s.last=r.ts;(r.missed||[]).forEach(m=>s.miss[m]=(s.miss[m]||0)+1)});
@@ -1103,7 +1152,7 @@ const OA={
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
   leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
-  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),
+  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),
   hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
 };
