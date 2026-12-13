@@ -725,11 +725,12 @@ async function ensureAuth(){
 function afterHome(){
   if(!ON)return;
   let html='';
-  if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">جرّب التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
-  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل معلمك</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث الكلمات</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
+  if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">👀 معاينة</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
+  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل معلمك</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث الكلمات</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
     if(window.LASTREPLY)html+=`<div class="repcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📩 رد المعلم</b><button class="ochip" data-oa="hiderep">✕</button></div><div style="margin-top:8px;line-height:1.75">${esc(window.LASTREPLY.text)}</div></div>`}
-  else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button></div>`}
+  else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
+  hideInApp();
 }
 
 /* ---- إرسال النتيجة للمعلم (مع طابور بدون إنترنت) ---- */
@@ -789,6 +790,7 @@ async function qsTab(code){
 }
 /* ---- إشعارات ---- */
 function androidNotif(){try{return (window.AndroidNotif&&window.AndroidNotif.show)?window.AndroidNotif:null}catch(e){return null}}
+function hideInApp(){try{if(androidNotif()){var e=document.getElementById('gapp');if(e)e.style.display='none'}}catch(e){}}
 function setAndroidClass(){try{if(window.AndroidNotif&&window.AndroidNotif.setClass&&window.OL&&OL&&OL.code)window.AndroidNotif.setClass(OL.classId||OL.code)}catch(e){}}
 function canNotify(){var A=androidNotif();if(A){try{return !!A.enabled()}catch(e){return true}}return ('Notification' in window)&&Notification.permission==='granted'}
 async function pushNote(title,body){
@@ -1099,7 +1101,8 @@ const OA={
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
   leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
   ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),
-  hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()}
+  hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
+  getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
 };
 const OB={
   opencls:b=>classView(b.dataset.c,b.dataset.n,'words'),
