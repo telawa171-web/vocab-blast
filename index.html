@@ -727,11 +727,12 @@ function afterHome(){
   if(!ON)return;
   let html='';
   if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">👀 معاينة</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
-  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
+  else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="myreply">📩 رد</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
     if(window.LASTREPLY)html+=`<div class="repcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📩 رد المعلم</b><button class="ochip" data-oa="hiderep">✕</button></div><div style="margin-top:8px;line-height:1.75">${esc(window.LASTREPLY.text)}</div></div>`}
   else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
   hideInApp();
+  if(!T&&OL.code)setTimeout(function(){checkReply(false)},400);
 }
 
 /* ---- إرسال النتيجة للمعلم (مع طابور بدون إنترنت) ---- */
@@ -805,14 +806,24 @@ async function qsTab(code){
   try{
     var f=await loadFB();
     var rs=await f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(200).get();
-    var list=rs.docs.map(function(d){var o=d.data();o.id=d.id;return o}).filter(function(r){return r.mode==='question'});
-    document.getElementById('tb').innerHTML='<p class="sub">'+(list.length?'عندك '+list.length+' سؤال':'مفيش أسئلة لسه')+'</p>'+
-      '<div class="wl">'+list.map(function(r){
+    var all=rs.docs.map(function(d){var o=d.data();o.id=d.id;return o});
+    var list=all.filter(function(r){return r.mode==='question'});
+    var ans=all.filter(function(r){return r.mode==='answered'}).slice(0,20);
+    var html='<p class="sub">'+(list.length?'عندك '+list.length+' سؤال مستني رد':'مفيش أسئلة جديدة')+'</p>';
+    html+='<div class="wl">'+list.map(function(r){
+      return '<div class="wi" style="align-items:flex-start"><div style="flex:1;text-align:right"><b>'+esc(r.name||'')+'</b>'+
+      '<div style="opacity:.85;margin-top:6px;line-height:1.6">'+esc(r.q||'')+'</div>'+
+      '<small style="opacity:.6">'+fmt(r.ts)+'</small></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px"><button class="ochip" data-ob="ansq" data-c="'+esc(r.code||'')+'" data-n="'+esc(r.name||'')+'" data-i="'+esc(r.id)+'" data-q="'+esc(r.q||'')+'">رد</button>'+
+      '<button class="ochip" data-ob="delq" data-i="'+esc(r.id)+'">X</button></div></div>'}).join('')+'</div>';
+    if(ans.length){
+      html+='<h3 style="text-align:right;margin-top:18px">تم الرد عليها</h3><div class="wl">'+ans.map(function(r){
         return '<div class="wi" style="align-items:flex-start"><div style="flex:1;text-align:right"><b>'+esc(r.name||'')+'</b>'+
-        '<div style="opacity:.85;margin-top:6px;line-height:1.6">'+esc(r.q||'')+'</div>'+
-        '<small style="opacity:.6">'+fmt(r.ts)+'</small></div>'+
-        '<div style="display:flex;flex-direction:column;gap:6px"><button class="ochip" data-ob="ansq" data-c="'+esc(r.code||'')+'" data-n="'+esc(r.name||'')+'" data-i="'+esc(r.id)+'">↩️ رد</button><button class="ochip" data-ob="delq" data-i="'+esc(r.id)+'">🗑️</button></div></div>'}).join('')+'</div>';
-  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
+        '<div style="opacity:.7;margin-top:6px;line-height:1.6">'+esc(r.q||'')+'</div>'+
+        '<div style="margin-top:6px;line-height:1.6;color:var(--lime)">'+esc(r.a||'')+'</div></div></div>'}).join('')+'</div>';
+    }
+    document.getElementById('tb').innerHTML=html;
+  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">ERR '+esc(e.code||e.message||e)+'</p>'}
 }
 /* ---- إشعارات ---- */
 function androidNotif(){try{return (window.AndroidNotif&&window.AndroidNotif.show)?window.AndroidNotif:null}catch(e){return null}}
@@ -840,24 +851,28 @@ async function askNotif(){
     if(p==='granted')pushNote('Vocab Blast','تمام، هنبلغك أول ما ينزل جديد 🎯');
   }catch(e){toast('مش قادر أفعّل الإشعارات')}
 }
-async function checkReply(){
+async function checkReply(manual){
   try{
-    if(!ON||T||!OL.code)return;
+    if(!ON||T||!OL.code){if(manual)toast('ادخل الفصل الأول');return}
     var f=await loadFB();
     var d=await f.db.collection('codes').doc(OL.code).get();
-    if(!d.exists)return;
+    if(!d.exists){if(manual)toast('مفيش رد لسه');return}
     var x=d.data()||{};
-    if(!x.reply)return;
+    if(!x.reply){if(manual)toast('مفيش رد من المعلم لسه');return}
     var at=(x.replyAt&&x.replyAt.seconds)?x.replyAt.seconds*1000:Number(x.replyAt||0);
     var key='vb_reply_'+OL.code;
     var last=parseInt(localStorage.getItem(key)||'0',10);
-    if(at<=last)return;
-    localStorage.setItem(key,String(at));
+    var isNew=at>last;
+    if(isNew)localStorage.setItem(key,String(at));
     window.LASTREPLY={text:String(x.reply),at:at};
     try{localStorage.setItem('vb_lastreply',JSON.stringify(window.LASTREPLY))}catch(e){}
-    pushNote('رد المعلم',String(x.reply).slice(0,120));
-    if(view==='home')home();
-  }catch(e){}
+    if(isNew){
+      pushNote('رد المعلم',String(x.reply).slice(0,120));
+      if(view==='home')home();
+    }else if(manual){
+      if(view!=='home')home();else toast('الرد ظاهر تحت شريطك');
+    }
+  }catch(e){if(manual)toast('تعذر الاتصال: '+(e.code||e.message||e))}
 }
 async function checkNew(){
   try{
@@ -1129,7 +1144,7 @@ async function resTab(code){
     const [rs,ss]=await Promise.all([
       f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(500).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
-    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'),st={};
+    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'),st={};
     const ent=(key,name)=>st[key]||(st[key]={key,name,n:0,xp:0,c:0,t:0,last:null,miss:{}});
     ss.docs.forEach(d=>{const x=d.data();ent(x.code||d.id,x.name)});
     R.forEach(r=>{const s=ent(r.code||r.name,r.name);s.n++;s.xp+=r.score||0;s.c+=r.correct||0;s.t+=r.total||0;if(r.ts)s.last=r.ts;(r.missed||[]).forEach(m=>s.miss[m]=(s.miss[m]||0)+1)});
@@ -1152,7 +1167,7 @@ const OA={
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
   leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
-  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),
+  ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),myreply:()=>checkReply(true),
   hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
 };
@@ -1161,16 +1176,17 @@ const OB={
   tab:b=>classView(TC.code,TC.name,b.dataset.t),
   tinfo:()=>teacherInfo(),
   ansq:async b=>{
-    const code=b.dataset.c,name=b.dataset.n,qid=b.dataset.i;
+    const code=b.dataset.c,name=b.dataset.n,qid=b.dataset.i,qt=b.dataset.q||'';
     if(!code)return toast('مفيش كود للطالب ده');
     const txt=prompt('الرد على '+name);
     if(txt===null)return;
     const v=txt.trim();if(v.length<1)return;
     try{
-      const f=await loadFB();
+      const f=await loadFB();const u=f.auth.currentUser;
       await f.db.collection('codes').doc(code).set({reply:v,replyAt:new Date(),replyTo:qid},{merge:true});
+      await f.db.collection('classes').doc(TC.code).collection('results').add({uid:(u&&u.uid)||'teacher',name:name,code:code,mode:'answered',title:'answered',q:qt,a:v,score:0,correct:0,total:0,missed:[],ts:new Date()});
       await f.db.collection('classes').doc(TC.code).collection('results').doc(qid).delete();
-      toast('اتبعت الرد للطالب ✅');qsTab(TC.code);
+      toast('اتبعت الرد ✅');qsTab(TC.code);
     }catch(e){toast('تعذر إرسال الرد: '+(e.code||e.message||e))}
   },
   delq:async b=>{if(!confirm('تحذف السؤال؟'))return;try{const f=await loadFB();await f.db.collection('classes').doc(TC.code).collection('results').doc(b.dataset.i).delete();qsTab(TC.code)}catch(e){toast('تعذر الحذف')}},
