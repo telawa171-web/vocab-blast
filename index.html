@@ -849,6 +849,8 @@ function joinScreen(){view='join';
   app.innerHTML=`<div class="q onscr"><h2>🎓 دخول بالكود</h2><p class="sub">اكتب الكود اللي خدهولك المعلم.</p>
   <input class="oinp" id="jc" placeholder="الكود" autocomplete="off" style="letter-spacing:.35em;text-align:center;font-size:1.5rem">
   <div class="acts"><button class="btn" data-oa="dojoin">دخول</button><button class="btn ghost" data-oa="back">رجوع</button></div>
+  <p class="sub" style="margin-top:16px">معندكش تطبيق على الموبايل؟</p>
+  <div class="acts"><button class="btn cyan" data-oa="getapp">⬇️ نزّل التطبيق</button></div>
   <div class="msg" id="jm"></div></div>`;
 }
 async function doJoin(){
