@@ -765,7 +765,7 @@ addEventListener('online',()=>{flush()});
 /* ---- سؤال الطالب للمعلم ---- */
 /* ---- بيانات الطالب ---- */
 /* ---- محادثة الطالب مع المعلم ---- */
-function chatKey(){return 'vb_chat_'+(OL.classId||OL.code)}
+function chatKey(){return 'vb_chat_'+(OL.classId||OL.code)+'_'+String(OL.name||'').trim().toLowerCase()}
 function chatLocal(){try{return JSON.parse(localStorage.getItem(chatKey())||'[]')}catch(e){return[]}}
 function chatSave(a){try{localStorage.setItem(chatKey(),JSON.stringify(a.slice(-200)))}catch(e){}}
 function chatScreen(){
@@ -793,8 +793,10 @@ function renderChat(){
       var f=await loadFB();
       var d=await f.db.collection('codes').doc(OL.code).get();
       var data=d.data()||{};
-      var msgs=(data.msgs||[]).filter(function(m){return m&&m.x});
-      if(data.reply){
+      var me=String(OL.name||'').trim();
+      var th=(data.threads||{})[me]||[];
+      var msgs=th.filter(function(m){return m&&m.x});
+      if(data.reply&&String(data.replyToName||'').trim()===me){
         var rat=(data.replyAt&&data.replyAt.seconds)?data.replyAt.seconds*1000:Number(data.replyAt||0);
         var dup=false,rt=String(data.reply).trim();
         msgs.forEach(function(m){if(m.r==='t'&&String(m.x||'').trim()===rt)dup=true});
@@ -920,6 +922,8 @@ async function checkReply(manual){
     var d=await f.db.collection('codes').doc(OL.code).get();
     if(!d.exists){if(manual)toast('مفيش رد لسه');return}
     var x=d.data()||{};
+    var meNow=String(OL.name||'').trim();
+    if(x.reply&&String(x.replyToName||'').trim()!==meNow){if(manual)toast('مفيش رد ليك لسه');return}
     if(!x.reply){if(manual)toast('مفيش رد من المعلم لسه');return}
     var at=(x.replyAt&&x.replyAt.seconds)?x.replyAt.seconds*1000:Number(x.replyAt||0);
     var key='vb_reply_'+OL.code;
@@ -1246,10 +1250,14 @@ const OB={
     try{
       const f=await loadFB();const u=f.auth.currentUser;
       var cdoc=await f.db.collection('codes').doc(code).get();
-      var msgs=(((cdoc.data()||{}).msgs)||[]).slice(-150);
+      var cdata=cdoc.data()||{};
+      var ths=cdata.threads||{};
+      var sk=String(name||'').trim();
+      var msgs=(ths[sk]||[]).slice(-300);
       if(qt)msgs.push({r:'s',x:qt,at:Date.now()});
       msgs.push({r:'t',x:v,at:Date.now()+1});
-      await f.db.collection('codes').doc(code).set({reply:v,replyAt:new Date(),replyTo:qid,msgs:msgs},{merge:true});
+      ths[sk]=msgs;
+      await f.db.collection('codes').doc(code).set({reply:v,replyAt:new Date(),replyTo:qid,replyToName:sk,threads:ths},{merge:true});
       await f.db.collection('classes').doc(TC.code).collection('results').add({uid:(u&&u.uid)||'teacher',name:name,code:code,mode:'answered',title:'answered',q:qt,a:v,score:0,correct:0,total:0,missed:[],ts:new Date()});
       await f.db.collection('classes').doc(TC.code).collection('results').doc(qid).delete();
       toast('اتبعت الرد ✅');qsTab(TC.code);
