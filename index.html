@@ -1135,6 +1135,22 @@ async function classView(code,name,tab){
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
   tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):await resTab(code);
 }
+let LASTLESS=0,LASTLESSV='';
+async function renameLesson(oldName){
+  const n=prompt('اسم الدرس الجديد',oldName);
+  if(n===null)return;
+  const nn=n.trim();if(!nn||nn===String(oldName))return;
+  try{
+    const f=await loadFB();
+    const s=await f.db.collection('classes').doc(TC.code).collection('words').get();
+    const batch=f.db.batch();let k=0;
+    s.docs.forEach(d=>{if(String(d.data().lesson||'1')===String(oldName)){batch.update(d.ref,{lesson:nn});k++}});
+    if(!k)return toast('مفيش كلمات في الدرس ده');
+    await batch.commit();
+    TLESS=nn;toast('اتغير اسم الدرس لـ '+nn+' \u2705');
+    wordsTab(TC.code);
+  }catch(e){toast('تعذر التعديل: '+(e.code||e.message||e))}
+}
 async function wordsTab(code){
   try{
     const f=await loadFB();
@@ -1147,7 +1163,7 @@ async function wordsTab(code){
     if(!TLESS)TLESS=lessons[0];
     document.getElementById('tb').innerHTML=`
     <div class="row"><span class="lbl">الدرس:</span>
-      ${lessons.map(l=>`<button class="chip ${TLESS===l?'on':''}" data-ob="setlesson" data-v="${esc(l)}">درس ${esc(l)}</button>`).join('')}
+      ${lessons.map(l=>`<button class="chip ${TLESS===l?'on':''}" data-ob="setlesson" data-v="${esc(l)}" title="اضغط مرتين لتغيير اسم الدرس">درس ${esc(l)}</button>`).join('')}
       <button class="chip" data-ob="newlesson">➕ درس جديد</button></div>
     <div class="q onscr"><h3>➕ إضافة كلمة للدرس ${esc(TLESS)}</h3>
     <input class="oinp" id="we" placeholder="word" dir="ltr" style="text-align:left">
@@ -1420,7 +1436,7 @@ const OB={
     try{await deleteClass(b.dataset.c,nm);toast('اتحذف ✅');panel()}
     catch(e){note('تعذر الحذف: '+esc(e.code||e.message||e))}
   },
-  setlesson:b=>{TLESS=b.dataset.v;wordsTab(TC.code)},
+  setlesson:b=>{const v=b.dataset.v;if(TLESS===v&&LASTLESSV===v&&Date.now()-LASTLESS<600){LASTLESS=0;return renameLesson(v)}LASTLESS=Date.now();LASTLESSV=v;TLESS=v;wordsTab(TC.code)},
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   wastu:b=>{
     const u=waLink(b.dataset.p,b.dataset.n,b.dataset.c);
