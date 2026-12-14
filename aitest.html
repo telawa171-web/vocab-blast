@@ -15,7 +15,7 @@ try{
   const app=A.initializeApp({apiKey:"AIzaSyDWgy5HDYTn1Xig0i_-Hn-fiaSxJ7LUm60",authDomain:"xmas-b8c29.firebaseapp.com",projectId:"xmas-b8c29",storageBucket:"xmas-b8c29.firebasestorage.app",messagingSenderId:"538853615787",appId:"1:538853615787:web:b22f8a69f3e5cdfbefafee"});
   const ac=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(AISK),isTokenAutoRefreshEnabled:true});
   L('appcheck init ok');
-  try{const t=await ac.getToken();L('appcheck token '+t.token.slice(0,12)+'...');}catch(e){L('appcheck token FAIL '+e.message);}
+  try{const t=await C.getToken(ac);L('appcheck token '+t.token.slice(0,12)+'...');}catch(e){L('appcheck token FAIL '+e.message);}
   const ai=AI.getAI(app,{backend:new AI.GoogleAIBackend()});
   L('ai ok');
   const m=AI.getGenerativeModel(ai,{model:'gemini-2.5-flash',generationConfig:{temperature:0.2,responseMimeType:'application/json'}});
