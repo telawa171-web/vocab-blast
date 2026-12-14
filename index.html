@@ -1254,9 +1254,12 @@ async function studentsTab(code){
     <input class="oinp" id="sp" placeholder="رقم واتساب (اختياري) 01xxxxxxxxx" dir="ltr" style="text-align:left">
     <input class="oinp" id="sc" placeholder="كود تختاره انت (اختياري) مثال AHMED1" dir="ltr" style="text-align:left;text-transform:uppercase">
     <div class="acts"><button class="btn" data-ob="addstu">إضافة</button></div></div>
-    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3><p class="sub">اسم في كل سطر، وممكن تحط الرقم والكود بعده بعلامة | — مثال: أحمد|01012345678|AHMED1 (لو سيبت الكود فاضي هيتولّد لوحده)</p>
-    <textarea class="oinp" id="sb" placeholder="أحمد محمد|01012345678&#10;سارة علي"></textarea>
-    <div class="acts"><button class="btn cyan" data-ob="bulkstu">توليد أكواد للكل</button></div></div>
+    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3>
+<p class="sub">اسم في كل سطر. ولو عايز تحدد رقم أو كود، حطهم بعده كده:</p>
+<div dir="ltr" style="text-align:left;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;font-family:ui-monospace,monospace;font-size:.9rem;margin:6px 0;overflow-x:auto">Ahmed|01012345678|AHMED1</div>
+<p class="sub">الرقم والكود اختياريين. لو مش كتبت كود، هيتولّد لوحده.</p>
+<textarea class="oinp" id="sb" placeholder="أحمد محمد&#10;سارة علي"></textarea>
+<div class="acts"><button class="btn cyan" data-ob="bulkstu">إضافة الطلاب</button></div></div>
     <div class="acts" style="justify-content:flex-start"><button class="btn yellow" data-ob="shareall">📤 إرسال كل الأكواد</button></div>
     <h3>الطلاب (${list.length})</h3>
     <div class="wl">${list.map(x=>`<div class="wi"><b>${esc(x.name)}</b><small style="opacity:.7">${esc(x.phone||'')}</small><span class="a"><b class="en" style="color:var(--yellow);letter-spacing:.15em">${esc(x.code||'')}</b></span><button class="ochip" data-ob="wastu" data-p="${esc(x.phone||'')}" data-n="${esc(x.name)}" data-c="${esc(x.code||'')}" style="margin-inline-start:6px">📲</button><button class="ochip" data-ob="setstu" data-i="${esc(x.id)}" data-c="${esc(x.code||'')}" data-n="${esc(x.name)}" style="margin-inline-start:4px">✏️</button><button class="ochip" data-ob="copystu" data-t="${esc(x.code||'')}" style="margin-inline-start:4px">📋</button><button class="ochip" data-ob="delstu" data-i="${esc(x.id)}" style="margin-inline-start:4px">🗑️</button></div>`).join('')||'<p class="sub">مفيش طلاب لسه</p>'}</div>`;
