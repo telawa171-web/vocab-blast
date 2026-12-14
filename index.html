@@ -834,8 +834,34 @@ function prepAns(i){
   setTimeout(()=>{PQ.i++;prepShow()},ok?700:1700)}
 
 /* ============ أسئلة القواعد ============ */
-let GQ=[];
-const setGram=a=>{GQ=Array.isArray(a)?a:[];try{header();if(typeof view!=='undefined'&&view==='home')home()}catch(e){}};
+const GQRAW=`Present Simple|She ___ to work by bus every day.|go|goes|going|gone|2|مع she و he و it بنضيف s للفعل في المضارع البسيط.
+Present Simple|They ___ in a big company.|work|works|working|worked|1|مع they الفعل بيبقى مجرد من غير s.
+Present Continuous|Look! He ___ the application form right now.|fills|is filling|fill|filled|2|حدث بيحصل دلوقتي، فبنستخدم is + الفعل + ing.
+Present Continuous|We ___ for a candidate with good skills this week.|look|are looking|looks|looked|2|كلمة this week معناها إن الحدث مستمر دلوقتي.
+Past Simple|She ___ the interview last Monday.|attend|attends|attended|attending|3|كلمة last Monday بتحدد زمن ماضي منتهي.
+Past Simple|They ___ the deadline, so the manager was angry.|miss|missed|missing|misses|2|حدث خلص في الماضي، فالفعل في الماضي البسيط.
+Present Perfect|He ___ in marketing for five years.|works|worked|has worked|is working|3|for five years مع خبرة مستمرة لين دلوقتي.
+Articles|She is ___ honest employee.|a|an|the|—|2|honest بتبدأ بصوت متحرك لأن الـ h صامتة، فبنستخدم an.
+Articles|I need ___ information about the job.|a|an|some|many|3|information اسم غير معدود، فبنستخدم معاه some.
+Countable and uncountable|How ___ experience do you have?|many|much|few|a lot|2|experience غير معدود، فالسؤال بتبقى بـ how much.
+Countable and uncountable|How ___ candidates applied for the job?|much|many|any|some|2|candidates جمع معدود، فبنستخدم how many.
+Prepositions|She is responsible ___ the whole team.|of|for|at|in|2|التعبير الصحيح هو responsible for، يعني مسؤول عن.
+Prepositions|He depends ___ his colleagues.|on|in|at|for|1|الفعل depend بياخد حرف الجر on.
+Prepositions|I am interested ___ working abroad.|on|for|in|at|3|التعبير الصحيح interested in.
+Modals|You ___ update your CV before applying.|should|should to|are should|shoulding|1|بعد should بييجي الفعل مجرد من غير to.
+Modals|Employees ___ wear a uniform. It is a rule.|can|must|might|could|2|القاعدة الإلزامية بتاخد must.
+Comparatives|This job is ___ than my old one.|good|better|best|more good|2|مقارنة شاذة، good بتبقى better.
+Comparatives|She is the ___ candidate we have interviewed.|more skilled|most skilled|skilled|skillful|2|أفضلية بين كذا شخص، فبنستخدم the most.
+Question words|___ did you apply for this job? Last week.|When|Where|Why|Who|1|الإجابة عن وقت، فالسؤال بيبدأ بـ When.
+Relative pronouns|The man ___ interviewed me was very kind.|which|who|whose|where|2|بنستخدم who مع الأشخاص.
+Relative pronouns|This is the company ___ I want to work for.|which|who|whose|whom|1|بنستخدم which مع الأشياء والشركات.
+Some and any|I do not have ___ experience in sales.|some|any|much of|a|2|في النفي بنستخدم any مش some.
+Future|I ___ start my new job next Sunday.|am going to|going to|am go to|will going|1|خطة مستقبلة مؤكدة، فبنستخدم am going to.
+Vocabulary|A person who is looking for a job is a job ___.|seeker|keeper|maker|taker|1|job seeker معناها الشخص الباحث عن عمل.`;
+const parseGram=t=>t.trim().split('\n').map((l,i)=>{const p=l.split('|').map(s=>s&&s.trim());if(p.length>=6&&p[1]&&p[2]&&p[3])return{id:'b'+i,rule:p[0]||'',q:p[1],opts:[p[2],p[3],p[4]||'—',p[5]||'—'],ans:Math.max(0,Math.min(3,(parseInt(p[6],10)||1)-1)),exp:p[7]||''};return null}).filter(Boolean);
+const GBASE=parseGram(GQRAW);
+let GQ=GBASE.slice();
+const setGram=a=>{GQ=GBASE.concat(Array.isArray(a)?a:[]);try{header();if(typeof view!=='undefined'&&view==='home')home()}catch(e){}};
 let GR;
 function startGram(){
   if(!GQ.length)return toast('مفيش أسئلة قواعد لسه — المعلم يضيفها');
