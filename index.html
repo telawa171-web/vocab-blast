@@ -1129,13 +1129,26 @@ async function teacherInfo(){
   </div>`;
 }
 async function classView(code,name,tab){
-  TC={code,name};view='class';tab=tab||'words';loadTinfo(code);
-  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b>${esc(name)}</b></div>
+  TC={code,name,tab:(tab||'words')};view='class';tab=tab||'words';loadTinfo(code);
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b data-ob="renclass" style="cursor:pointer" title="اضغط مرتين لتغيير اسم الفصل">${esc(name)}</b></div>
   <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
   tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):await resTab(code);
 }
-let LASTLESS=0,LASTLESSV='';
+let LASTLESS=0,LASTLESSV='',LASTCLS=0;
+async function renameClass(code,oldName){
+  const n=prompt('اسم الفصل الجديد',oldName||'');
+  if(n===null)return;
+  const nn=n.trim();if(!nn||nn===String(oldName))return;
+  try{
+    const f=await loadFB();
+    await f.db.collection('classes').doc(code).update({name:nn});
+    const cs=await f.db.collection('codes').where('classId','==',code).get();
+    if(cs.size){const b=f.db.batch();cs.docs.forEach(d=>b.update(d.ref,{className:nn}));await b.commit()}
+    toast('اتغير اسم الفصل \u2705');
+    classView(code,nn,(TC&&TC.tab)||'students');
+  }catch(e){toast('تعذر التعديل: '+(e.code||e.message||e))}
+}
 async function renameLesson(oldName){
   const n=prompt('اسم الدرس الجديد',oldName);
   if(n===null)return;
@@ -1435,6 +1448,7 @@ const OB={
   },
   setlesson:b=>{const v=b.dataset.v;try{if(!localStorage.getItem('vb_ltip')){localStorage.setItem('vb_ltip','1');toast('💡 انقر مرتين على اسم الدرس لتعديل الاسم')}}catch(e){}if(TLESS===v&&LASTLESSV===v&&Date.now()-LASTLESS<600){LASTLESS=0;return renameLesson(v)}LASTLESS=Date.now();LASTLESSV=v;TLESS=v;wordsTab(TC.code)},
   renameless:()=>renameLesson(TLESS),
+  renclass:()=>{const now=Date.now();if(now-LASTCLS<600){LASTCLS=0;return renameClass(TC.code,TC.name)}LASTCLS=now;try{if(!localStorage.getItem('vb_ctip')){localStorage.setItem('vb_ctip','1');toast('\uD83D\uDCA1 \u0627\u0646\u0642\u0631 \u0645\u0631\u062A\u064A\u0646 \u0639\u0644\u0649 \u0627\u0633\u0645 \u0627\u0644\u0641\u0635\u0644 \u0644\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0627\u0633\u0645')}}catch(e){}},
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   wastu:b=>{
     const u=waLink(b.dataset.p,b.dataset.n,b.dataset.c);
