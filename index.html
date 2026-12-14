@@ -305,14 +305,18 @@ body{min-height:100dvh}
   background:
     linear-gradient(115deg,rgba(255,255,255,.50) 0%,rgba(255,255,255,.12) 12%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 62%,rgba(255,255,255,.06) 84%,rgba(255,255,255,.26) 100%),
     radial-gradient(58% 40% at 22% 6%,rgba(255,255,255,.30),transparent 72%);
+  background-size:220% 100%,100% 100%;background-repeat:no-repeat;
   opacity:.30;mix-blend-mode:screen;
-  animation:lgSheen 7s ease-in-out infinite;
+  animation:lgSheen 7s ease-in-out infinite,lgSweep 16s ease-in-out infinite;
 }
 @keyframes lgSheen{0%{opacity:.24}50%{opacity:.38}100%{opacity:.24}}
+@keyframes lgSweep{0%{background-position:-70% 0,0 0}55%{background-position:170% 0,0 0}100%{background-position:-70% 0,0 0}}
 /* chromatic-aberration hairline rim */
+@property --lga{syntax:"<angle>";inherits:false;initial-value:145deg}
+@keyframes lgSpin{to{--lga:505deg}}
 .stat::after,.q::after,.fitem::after,.mode::after,.chip::after{
   content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;
-  background:conic-gradient(from 145deg,rgba(0,229,255,.9),rgba(155,92,255,.8),rgba(255,46,147,.9),rgba(255,214,10,.85),rgba(182,255,0,.85),rgba(0,229,255,.9));
+  background:conic-gradient(from var(--lga,145deg),rgba(0,229,255,.9),rgba(155,92,255,.8),rgba(255,46,147,.9),rgba(255,214,10,.85),rgba(182,255,0,.85),rgba(0,229,255,.9));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
   opacity:.24;
@@ -353,16 +357,17 @@ header{background:rgba(10,5,36,.42)!important;
 .m3{background-image:radial-gradient(95% 75% at 16% -6%,rgba(255,255,255,.20),transparent 62%),radial-gradient(80% 80% at 104% 112%,rgba(255,255,255,.10),transparent 60%),linear-gradient(150deg,rgba(160,255,0,.55),rgba(0,229,255,.60))!important;box-shadow:0 26px 64px -24px rgba(0,0,0,.78),0 0 24px -16px rgba(182,255,0,.6),inset 0 1px 0 rgba(255,255,255,.55)!important}
 .m4{background-image:radial-gradient(95% 75% at 16% -6%,rgba(255,255,255,.20),transparent 62%),radial-gradient(80% 80% at 104% 112%,rgba(255,255,255,.10),transparent 60%),linear-gradient(150deg,rgba(255,214,10,.55),rgba(255,46,147,.60))!important;box-shadow:0 26px 64px -24px rgba(0,0,0,.78),0 0 24px -16px rgba(255,214,10,.6),inset 0 1px 0 rgba(255,255,255,.55)!important}
 .m5{background-image:radial-gradient(95% 75% at 16% -6%,rgba(255,255,255,.20),transparent 62%),radial-gradient(80% 80% at 104% 112%,rgba(255,255,255,.10),transparent 60%),linear-gradient(150deg,rgba(155,92,255,.65),rgba(255,46,147,.58))!important;box-shadow:0 26px 64px -24px rgba(0,0,0,.78),0 0 24px -16px rgba(155,92,255,.65),inset 0 1px 0 rgba(255,255,255,.55)!important}
+.stat::after,.q::after,.fitem::after,.mode::after{animation:lgSpin 16s linear infinite}
 .mode{color:#fff!important;border:1px solid rgba(255,255,255,.28)!important}
 .mode h3{color:#fff}
 .mode p{color:rgba(255,255,255,.9)}
 /* desktop / large screens: richer refraction */
 @media(min-width:900px){:root{--lg-blur:30px}
   .mode:hover{box-shadow:0 34px 80px -26px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.7)!important}}
-@media(prefers-reduced-motion:reduce){.chip::before,.stat::before,.q::before,.fitem::before,.note::before,.repcard::before,.mode::before{animation:none}}
+@media(prefers-reduced-motion:reduce){.chip::before,.stat::before,.q::before,.fitem::before,.note::before,.repcard::before,.mode::before,.stat::after,.q::after,.fitem::after,.mode::after{animation:none!important}}
 </style>
 </head>
-<body><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="lgWarp" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="lgRefract" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="4" result="t"/><feGaussianBlur in="t" stdDeviation="1.4" result="tb"/><feDisplacementMap in="SourceGraphic" in2="tb" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+<body><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="lgWarp" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="9" result="n"><animate attributeName="baseFrequency" dur="22s" values="0.006 0.02;0.012 0.034;0.006 0.02" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="lgRefract" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="4" result="t"/><feGaussianBlur in="t" stdDeviation="1.4" result="tb"/><feDisplacementMap in="SourceGraphic" in2="tb" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <div class="bg"></div>
 <canvas id="cf"></canvas>
 <header><div class="hin">
