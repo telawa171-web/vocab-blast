@@ -572,22 +572,31 @@ const KEY='vocabblast_v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'{}');S.p=S.p||{};S.xp=S.xp||0;S.best=S.best||0;
 const LEVELS=[
  {n:1,name:'برونز',emoji:'🥉',min:0},
- {n:2,name:'سيلفر',emoji:'🥈',min:100},
- {n:3,name:'جولد',emoji:'🥇',min:250},
- {n:4,name:'بلاتينيوم',emoji:'💠',min:500},
- {n:5,name:'دايموند',emoji:'💎',min:900},
- {n:6,name:'كراون',emoji:'👑',min:1500},
- {n:7,name:'آيس',emoji:'🎖️',min:2500},
- {n:8,name:'كونكرر',emoji:'🏆',min:4000}
+ {n:2,name:'سيلفر',emoji:'🥈',min:10},
+ {n:3,name:'جولد',emoji:'🥇',min:25},
+ {n:4,name:'بلاتينيوم',emoji:'💠',min:45},
+ {n:5,name:'دايموند',emoji:'💎',min:65},
+ {n:6,name:'كراون',emoji:'👑',min:85},
+ {n:7,name:'آيس',emoji:'🎖️',min:100},
+ {n:8,name:'كونكرر',emoji:'🏆',min:118}
 ];
-function lvlOf(xp){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(xp>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
+function lvlOf(mc){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(mc>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const $=s=>document.querySelector(s);const app=$('#app');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ov=(a,b)=>a.parts.some(p=>b.parts.includes(p));
 const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'');
 const P=id=>S.p[id]||(S.p[id]={seen:0,ok:0,bad:0,s:0});
-const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}save()};
+const SRS=id=>{S.srs=S.srs||{};return S.srs[id]||(S.srs[id]={due:0,n:0,ivl:0})};
+const IVLS=[1,3,7,14,30,60];
+const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}
+  const r=SRS(id),now=Date.now();
+  if(ok){r.n=(r.n||0)+1;r.ivl=IVLS[Math.min(r.n-1,IVLS.length-1)];r.due=now+r.ivl*864e5}
+  else{r.n=0;r.ivl=1;r.due=now+864e5}
+  save()};
+const wordN=n=>n===1?'كلمة واحدة':n===2?'كلمتان':(n>=3&&n<=10)?(n+' كلمات'):(n+' كلمة');
+const dueTxt=n=>n===1?'كلمة واحدة مستحقة للمراجعة':n===2?'كلمتان مستحقتان للمراجعة':(n>=3&&n<=10)?(n+' كلمات مستحقة للمراجعة'):(n+' كلمة مستحقة للمراجعة');
+const dueWords=()=>{const t=Date.now();return W.filter(w=>{const r=S.srs&&S.srs[w.id];return r&&r.due&&r.due<=t})};
 const isHard=w=>{const p=S.p[w.id];return p&&p.bad>0&&p.s<3};
 const isMastered=w=>((S.p[w.id]&&S.p[w.id].s)||0)>=3;
 const cfg={scope:'all',count:10,lesson:'',rule:''};
@@ -624,7 +633,7 @@ function tierC(n){return TIERC[(n|0)-1]||'#ffd60a'}
 function medal(n){var c=tierC(n);return '<svg viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px '+c+'aa)"><path d="M7 3.4h10v4.6a5 5 0 0 1-10 0z"/><path d="M7 5.6H5.1a2 2 0 0 0 1.9 4.1"/><path d="M17 5.6h1.9a2 2 0 0 1-1.9 4.1"/><path d="M12 13v3.6"/><path d="M9.2 20.4h5.6"/><path d="M10 16.6h4l1 3.8H9z"/></svg>'}
 const SVG_SND='<svg viewBox="0 0 24 24" fill="none" stroke="#eaf6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>';
 const SVG_MUT='<svg viewBox="0 0 24 24" fill="none" stroke="#ff9ec4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16.5 9.5 4.5 5"/><path d="m21 9.5-4.5 5"/></svg>';
-function header(){const L=lvlOf(S.xp);var el=document.getElementById('lvl');
+function header(){const L=lvlOf(W.filter(isMastered).length);var el=document.getElementById('lvl');
   if(el)el.innerHTML='<span class="mdc">'+medal(L.cur.n)+'</span><b>'+L.cur.name+'</b><i>'+S.xp+' XP</i>';
   var mb=document.getElementById('mutebtn');if(mb)mb.innerHTML=S.mute?SVG_MUT:SVG_SND;try{document.body.classList.toggle('nogram',!GQ.length)}catch(e){}}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -643,7 +652,7 @@ function home(){stopT();view='home';header();
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
-  ${(()=>{const L=lvlOf(S.xp);const pct2=L.next?Math.max(4,Math.min(100,Math.round((S.xp-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+(L.next.min-S.xp)+' XP وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
+  ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const d=dueWords();return d.length?'<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem">🔁 مراجعة النهاردة</b><div class="sub" style="margin:4px 0 0">'+dueTxt(d.length)+'</div></div><button class="btn yellow sm" data-act="reviewdue">ابدأ</button></div>':''})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   <div class="row"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -692,7 +701,7 @@ function startFlash(){F={list:pool(),i:0,ok:[],no:[]};view='flash';flash()}
 function flash(){const w=F.list[F.i];if(!w)return finish({mode:'flash',title:'🃏 انتهت البطاقات',score:F.ok.length*5,correct:F.ok.length,total:F.list.length,missed:F.no});
   app.innerHTML=topbar(F.i,F.list.length)+`
   <div class="fc" data-act="flip"><div class="in">
-    <div class="face f"><span class="tag q" style="padding:2px 14px;margin:0;border-radius:99px">${POS[w.pos]} (${w.pos})</span><div class="w en">${w.en}${w.prep?' ___':''}</div><button class="spk" data-act="speak" data-t="${w.en}${w.prep?' '+w.prep:''}">🔊</button><div class="h">اضغط لقلب البطاقة (مسافة)</div></div>
+    <div class="face f"><span class="tag q" style="padding:2px 14px;margin:0;border-radius:99px">${POS[w.pos]} (${w.pos})</span><div class="w en">${w.en}${w.prep?' ___':''}</div><button class="spk" data-act="speak" data-t="${w.en}${w.prep?' '+w.prep:''}">🔊</button><div class="h">اضغط لقلب البطاقة (مسطرة)</div></div>
     <div class="face b"><div class="w">${w.ar}</div><div class="h en">${w.en}${w.prep?' '+w.prep:''}</div></div>
   </div></div>
   <div class="acts"><button class="btn pink" data-act="dont">❌ لسه (D)</button><button class="btn" data-act="know">✅ عرفتها (K)</button></div>`;
@@ -864,7 +873,7 @@ const actions={
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();starters[t.dataset.m]()},
-  review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},
+  review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
   opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),gnext:()=>{GR.i++;gramShow()},
