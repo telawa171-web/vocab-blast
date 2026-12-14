@@ -459,7 +459,7 @@ function quizAns(i){if(Q.locked)return;Q.locked=true;clearInterval(TM);
   if(ok){Q.streak++;Q.max=Math.max(Q.max,Q.streak);Q.ok++;Q.score+=10+Math.ceil(Q.t)+Math.min(Q.streak,5)*2;sOK()}
   else{if(i>=0)bs[i].classList.add('bad');Q.streak=0;Q.missed.push(q.w);sBAD();speak(q.w.en);
     const n=document.createElement('div');n.className='msg';n.style.marginTop='10px';
-    n.innerHTML=`<span style="color:var(--yellow);font-weight:800">${q.w.en} = ${q.w.ar}</span>`;
+    n.innerHTML=`<span style="color:var(--yellow);font-weight:800">${q.w.en} = ${q.w.ar}</span>`+(q.w.exp?'<div style="opacity:.95;line-height:1.75;margin-top:6px">'+esc(q.w.exp)+'</div>':'');
     const ap=document.getElementById('app');if(ap)ap.appendChild(n)}
   rec(q.w.id,ok);$('#sc').textContent=Q.score;$('#stk').textContent='🔥 '+Q.streak;
   TO=setTimeout(()=>{Q.i++;quizShow()},ok?900:2000)}
@@ -483,7 +483,7 @@ function spCheck(){if(Sp.done){Sp.i++;return spShow()}const w=Sp.list[Sp.i],v=$(
   else{Sp.tries++;sBAD();const i=$('#inp');i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');
     if(Sp.tries>=2)spReveal();else $('#msg').innerHTML='<span style="color:var(--pink)">قريب! حاول مرة ثانية 💪</span>'}}
 function spReveal(){const w=Sp.list[Sp.i];if(Sp.done)return;Sp.done=true;Sp.missed.push(w);rec(w.id,false);speak(w.en);
-  $('#pat').textContent=w.en.split('').join(' ');$('#msg').innerHTML=`<span style="color:var(--pink)">الإجابة: <b class="en">${w.en}</b></span>`;$('#chk').textContent='التالي ➜'}
+  $('#pat').textContent=w.en.split('').join(' ');$('#msg').innerHTML=`<span style="color:var(--pink)">الإجابة: <b class="en">${w.en}</b></span>`+(w.exp?'<div style="opacity:.95;line-height:1.7;margin-top:6px">'+esc(w.exp)+'</div>':'');$('#chk').textContent='التالي ➜'}
 
 /* ============ التسميع الصوتي ============ */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let R;
@@ -1049,7 +1049,7 @@ async function doJoin(){
     if(!c.exists)return note('الكود غلط، راجع المعلم');
     const d=c.data();
     const s=await f.db.collection('classes').doc(d.classId).collection('words').orderBy('n').get();
-    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||'1'}});
+    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||'1',exp:w.exp||''}});
     if(!arr.length)return note('الفصل لسه مفيهوش كلمات');
     localStorage.setItem(WLS+d.classId,JSON.stringify(arr));
     setWords(arr);
@@ -1155,6 +1155,9 @@ async function wordsTab(code){
     <div class="q onscr"><h3>📥 إضافة مجموعة مرة واحدة</h3><p class="sub">سطر لكل كلمة بالصيغة: word|n|المعنى</p>
     <textarea class="oinp" id="wb" placeholder="application|n|طلب / استمارة"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulk">استيراد</button></div></div>
+    <div class="q onscr"><h3>📥 استيراد شروح</h3><p class="sub">سطر لكل كلمة بالصيغة: word|الشرح</p>
+    <textarea class="oinp" id="eb" placeholder="abandon|يعني تسيب حاجة خلاص ومترجعلهاش"></textarea>
+    <div class="acts"><button class="btn cyan" data-ob="expbulk">حفظ الشروح</button></div></div>
     <h3>الكلمات (${ws.length})</h3>
     <div class="wl">${ws.map(w=>`<div class="wi"><b class="en">${esc(w.en)}</b><small>(${esc(w.pos)}${w.lesson&&w.lesson!=='1'?' • د'+esc(w.lesson):''})</small><span class="a">${esc(w.ar)}</span><button class="ochip" data-ob="delw" data-i="${esc(w.id)}" style="margin-inline-start:6px">🗑️</button></div>`).join('')||'<p class="sub">مفيش كلمات</p>'}</div>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
@@ -1438,6 +1441,23 @@ const OB={
     if(d.exists&&d.data().code)await f.db.collection('codes').doc(d.data().code).delete();
     await f.db.collection('classes').doc(TC.code).collection('students').doc(b.dataset.i).delete();
     await studentsTab(TC.code);
+  },
+  expbulk:async()=>{
+    const el=document.getElementById('eb');if(!el)return;
+    const txt=el.value.trim();if(!txt)return toast('الصق الشروح الأول');
+    const map={};
+    txt.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const p=l.split('|');if(p.length>=2){const k=p[0].trim().toLowerCase();if(k)map[k]=p.slice(1).join('|').trim()}});
+    if(!Object.keys(map).length)return toast('الصيغة: word|الشرح');
+    try{
+      const f=await loadFB();
+      const s=await f.db.collection('classes').doc(TC.code).collection('words').get();
+      const batch=f.db.batch();let n=0;
+      s.docs.forEach(d=>{const w=d.data();const k=String(w.en||'').trim().toLowerCase();if(map[k]){batch.update(d.ref,{exp:map[k]});n++}});
+      if(!n)return toast('مفيش كلمة اتطابقت — راجع spelling الكلمات');
+      await batch.commit();
+      toast('اتحفظ شرح '+n+' كلمة ✅');
+      wordsTab(TC.code);
+    }catch(e){toast('تعذر الحفظ: '+(e.code||e.message||e))}
   },
   delw:async b=>{
     if(!confirm('حذف الكلمة؟'))return;
