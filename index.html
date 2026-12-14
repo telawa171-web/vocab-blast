@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
-<script>try{if(localStorage.getItem('vb_theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
+<script>try{var q=/[?&]theme=(light|dark)/.exec(location.search);var t=q?q[1]:localStorage.getItem('vb_theme');if(q)localStorage.setItem('vb_theme',q[1]);if(t==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
 <style>
 :root{--ringtrack:255,255,255;--bg:#0a0524;--card:rgba(255,255,255,.07);--pink:#ff2e93;--cyan:#00e5ff;--lime:#b6ff00;--yellow:#ffd60a;--purple:#9b5cff;--orange:#ff7a00;--red:#ff3b3b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
