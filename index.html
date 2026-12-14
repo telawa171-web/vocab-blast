@@ -1433,7 +1433,7 @@ const OB={
     try{await deleteClass(b.dataset.c,nm);toast('اتحذف ✅');panel()}
     catch(e){note('تعذر الحذف: '+esc(e.code||e.message||e))}
   },
-  setlesson:b=>{const v=b.dataset.v;if(TLESS===v&&LASTLESSV===v&&Date.now()-LASTLESS<600){LASTLESS=0;return renameLesson(v)}LASTLESS=Date.now();LASTLESSV=v;TLESS=v;wordsTab(TC.code)},
+  setlesson:b=>{const v=b.dataset.v;try{if(!localStorage.getItem('vb_ltip')){localStorage.setItem('vb_ltip','1');toast('💡 انقر مرتين على اسم الدرس لتعديل الاسم')}}catch(e){}if(TLESS===v&&LASTLESSV===v&&Date.now()-LASTLESS<600){LASTLESS=0;return renameLesson(v)}LASTLESS=Date.now();LASTLESSV=v;TLESS=v;wordsTab(TC.code)},
   renameless:()=>renameLesson(TLESS),
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   wastu:b=>{
