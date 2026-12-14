@@ -259,14 +259,29 @@ body{min-height:100dvh}
   .stat b{font-size:1.1rem}
   .ochip{font-size:.72rem;padding:5px 7px}
 }
+/* ===== header polish ===== */
+.logo{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;cursor:pointer;user-select:none;background:none;-webkit-text-fill-color:currentColor;color:#fff;filter:none;font-family:inherit}
+.logotx{font-family:'Orbitron',system-ui,'Segoe UI',Arial,sans-serif;font-weight:900;font-size:clamp(1.02rem,4.4vw,1.45rem);letter-spacing:.05em;direction:ltr;background:linear-gradient(100deg,#00e5ff,#b6ff00 34%,#ffd60a 62%,#ff2e93);background-size:180% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(0,229,255,.45))}
+.bolt{width:26px;height:26px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,214,10,.22),rgba(255,46,147,.26));border:1px solid rgba(255,214,10,.45);box-shadow:0 0 14px rgba(255,214,10,.22) inset;flex:none}
+.bolt svg{width:15px;height:15px;display:block}
+.chips{gap:8px;flex:none}
+.chips .chip{height:38px;display:inline-flex;align-items:center;gap:8px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.16);font-weight:800;font-size:.86rem;color:#fff;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.26)}
+.lvlchip svg{width:17px;height:17px}
+.lvlchip .mdc{display:inline-flex}
+.lvlchip b{font-weight:900}
+.lvlchip i{font-style:normal;font-family:'Space Grotesk',system-ui,Arial,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.05em;color:#ffe98a;direction:ltr;font-variant-numeric:tabular-nums}
+.iconbtn{width:38px;padding:0!important;justify-content:center}
+.iconbtn svg{width:17px;height:17px;display:block}
+.mdc{display:inline-flex;vertical-align:-3px}
+.foot .fteach{font-family:'Space Grotesk','Cairo',system-ui,Arial,sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.05em;background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:argb 5s linear infinite;filter:drop-shadow(0 0 8px rgba(255,46,147,.45))}
 </style>
 </head>
 <body>
 <div class="bg"></div>
 <canvas id="cf"></canvas>
 <header><div class="hin">
-  <div class="logo" data-act="home" style="cursor:pointer" title="الرئيسية">VOCAB BLAST ⚡</div>
-  <div class="chips"><span class="chip" id="lvl"></span><button class="chip" data-act="mute" id="mutebtn">🔊</button></div>
+  <div class="logo" data-act="home" title="الرئيسية"><span class="logotx">VOCAB BLAST</span><span class="bolt"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span></div>
+  <div class="chips"><span class="chip lvlchip" id="lvl"></span><button class="chip iconbtn" data-act="mute" id="mutebtn" aria-label="الصوت"></button></div>
 </div><div class="wrow" id="wrow" hidden><span class="wish" id="wish">With Best Wishes <b id="tname"></b></span></div></header>
 <div class="note" id="note" hidden></div>
 <main class="wrap" id="app"></main>
@@ -414,7 +429,14 @@ function pool(){
   if(!a.length){toast('لا توجد كلمات صعبة بعد 👏 سنستخدم كل الكلمات');a=W}
   a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
-function header(){const L=lvlOf(S.xp);$('#lvl').textContent=`${L.cur.emoji} ${L.cur.name} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
+const TIERC=['#cd7f32','#c9ced8','#ffd60a','#8ef0ff','#a97bff','#ff5fb0','#8af2ff','#b6ff00'];
+function tierC(n){return TIERC[(n|0)-1]||'#ffd60a'}
+function medal(n){var c=tierC(n);return '<svg viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px '+c+'aa)"><path d="M7 3.4h10v4.6a5 5 0 0 1-10 0z"/><path d="M7 5.6H5.1a2 2 0 0 0 1.9 4.1"/><path d="M17 5.6h1.9a2 2 0 0 1-1.9 4.1"/><path d="M12 13v3.6"/><path d="M9.2 20.4h5.6"/><path d="M10 16.6h4l1 3.8H9z"/></svg>'}
+const SVG_SND='<svg viewBox="0 0 24 24" fill="none" stroke="#eaf6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>';
+const SVG_MUT='<svg viewBox="0 0 24 24" fill="none" stroke="#ff9ec4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16.5 9.5 4.5 5"/><path d="m21 9.5-4.5 5"/></svg>';
+function header(){const L=lvlOf(S.xp);var el=document.getElementById('lvl');
+  if(el)el.innerHTML='<span class="mdc">'+medal(L.cur.n)+'</span><b>'+L.cur.name+'</b><i>'+S.xp+' XP</i>';
+  var mb=document.getElementById('mutebtn');if(mb)mb.innerHTML=S.mute?SVG_MUT:SVG_SND}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname'),rw=document.getElementById('wrow');if(w&&t&&rw){if(n){t.textContent=n;rw.hidden=false}else{rw.hidden=true}}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
@@ -431,7 +453,7 @@ function home(){stopT();view='home';header();
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
-  ${(()=>{const L=lvlOf(S.xp);const pct2=L.next?Math.max(4,Math.min(100,Math.round((S.xp-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+(L.next.min-S.xp)+' XP وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem">${L.cur.emoji} ${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
+  ${(()=>{const L=lvlOf(S.xp);const pct2=L.next?Math.max(4,Math.min(100,Math.round((S.xp-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+(L.next.min-S.xp)+' XP وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   <div class="row"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -692,10 +714,10 @@ function applyTinfo(d){
     while(fin.firstChild)fin.removeChild(fin.firstChild);
     var add=function(tag,txt,st,dir){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(st)e.style.cssText=st;if(dir)e.dir=dir;return e};
     var items=[];
-    if((d.teacher||'').trim()){var tb=add('b',d.teacher.trim());tb.className='argb';items.push(tb)}
+    function fpill(svg,cls,txt,dir){var w=document.createElement('span');w.className='fitem';var ic=document.createElement('span');ic.className='ficon';ic.innerHTML=svg;var tx=document.createElement('span');tx.className=cls;if(dir)tx.dir=dir;tx.textContent=txt;w.appendChild(ic);w.appendChild(tx);return w}
     var SVG_PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="#8af2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8.1 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2z"/></svg>';
     var SVG_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="#c9a4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
-    function fpill(svg,cls,txt,dir){var w=document.createElement('span');w.className='fitem';var ic=document.createElement('span');ic.className='ficon';ic.innerHTML=svg;var tx=document.createElement('span');tx.className=cls;if(dir)tx.dir=dir;tx.textContent=txt;w.appendChild(ic);w.appendChild(tx);return w}
+    if((d.teacher||'').trim()){items.push(fpill('<svg viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.6 20.2a7.4 7.4 0 0 1 14.8 0"/></svg>','fteach',d.teacher.trim()))}
     if((d.tphone||'').trim())items.push(fpill(SVG_PHONE,'fphone',d.tphone.trim(),'ltr'));
     if((d.tplace||'').trim())items.push(fpill(SVG_PIN,'fplace',d.tplace.trim()));
     if(items.length){
