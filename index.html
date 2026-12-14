@@ -324,6 +324,17 @@ const POS={n:'اسم',v:'فعل',adj:'صفة',adv:'ظرف',conj:'حرف ربط',
 /* ============ أدوات ============ */
 const KEY='vocabblast_v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'{}');S.p=S.p||{};S.xp=S.xp||0;S.best=S.best||0;
+const LEVELS=[
+ {n:1,name:'مبتدئ',emoji:'🌱',min:0},
+ {n:2,name:'متعلّم',emoji:'📗',min:100},
+ {n:3,name:'متمرّن',emoji:'⚡',min:250},
+ {n:4,name:'متمكّن',emoji:'🎯',min:500},
+ {n:5,name:'محترف',emoji:'🔥',min:900},
+ {n:6,name:'خبير',emoji:'💎',min:1500},
+ {n:7,name:'أسطورة',emoji:'👑',min:2500},
+ {n:8,name:'بطل المدرسة',emoji:'🏆',min:4000}
+];
+function lvlOf(xp){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(xp>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const $=s=>document.querySelector(s);const app=$('#app');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -362,7 +373,7 @@ function pool(){
   if(!a.length){toast('لا توجد كلمات صعبة بعد 👏 سنستخدم كل الكلمات');a=W}
   a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
-function header(){const lv=Math.floor(S.xp/300)+1;$('#lvl').textContent=`⭐ مستوى ${lv} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
+function header(){const L=lvlOf(S.xp);$('#lvl').textContent=`${L.cur.emoji} ${L.cur.name} • ${S.xp} XP`;$('#mutebtn').textContent=S.mute?'🔇':'🔊'}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname'),rw=document.getElementById('wrow');if(w&&t&&rw){if(n){t.textContent=n;rw.hidden=false}else{rw.hidden=true}}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
@@ -379,6 +390,7 @@ function home(){stopT();view='home';header();
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
+  ${(()=>{const L=lvlOf(S.xp);const pct2=L.next?Math.max(4,Math.min(100,Math.round((S.xp-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+(L.next.min-S.xp)+' XP وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem">${L.cur.emoji} ${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   <div class="row"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -412,11 +424,11 @@ function cheer(){
   S.games=(S.games|0)+1;try{save()}catch(e){}
   return CHEERS[Math.abs(h+S.games*7)%CHEERS.length];
 }
-function finish(o){stopT();S.xp+=o.score;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
+function finish(o){stopT();const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=lvlOf(S.xp);const UP=L1.cur.n>L0.cur.n?L1.cur:null;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
-  app.innerHTML=`<div class="res q"><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2><div class="cheer">${cheer()}</div>
+  app.innerHTML=`<div class="res q"><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
   ${o.missed.length?`<button class="btn pink" data-act="review">🎯 راجع أخطائي</button>`:''}<button class="btn ghost" data-act="home">🏠 الرئيسية</button></div></div>`}
@@ -1341,6 +1353,17 @@ async function addGram(list){
   list.forEach((g,i)=>batch.set(col.doc(),{rule:g.rule,q:g.q,opts:g.opts,ans:g.ans,exp:g.exp||'',n:base+i}));
   await batch.commit();
 }
+const LEVELS_T=[
+ {n:1,name:'مبتدئ',emoji:'🌱',min:0},
+ {n:2,name:'متعلّم',emoji:'📗',min:100},
+ {n:3,name:'متمرّن',emoji:'⚡',min:250},
+ {n:4,name:'متمكّن',emoji:'🎯',min:500},
+ {n:5,name:'محترف',emoji:'🔥',min:900},
+ {n:6,name:'خبير',emoji:'💎',min:1500},
+ {n:7,name:'أسطورة',emoji:'👑',min:2500},
+ {n:8,name:'بطل المدرسة',emoji:'🏆',min:4000}
+];
+function lvlOfT(xp){let cur=LEVELS_T[0];for(let i=0;i<LEVELS_T.length;i++){if((xp||0)>=LEVELS_T[i].min)cur=LEVELS_T[i];else break}return cur}
 async function resTab(code){
   try{
     const f=await loadFB();
@@ -1355,8 +1378,8 @@ async function resTab(code){
     const list=Object.values(st).sort((a,b)=>b.xp-a.xp);
     document.getElementById('tb').innerHTML=`
     <div class="acts" style="justify-content:flex-start"><button class="btn cyan" data-ob="csv">⬇️ تصدير CSV</button></div>
-    <table class="tbl"><thead><tr><th>الطالب</th><th>الجلسات</th><th>الدقة</th><th>XP</th><th>آخر نشاط</th></tr></thead><tbody>
-    ${list.map(s=>`<tr data-k="${esc(s.key)}"><td>${esc(s.name)}</td><td>${s.n}</td><td>${s.t?Math.round(s.c/s.t*100)+'%':'-'}</td><td>${s.xp}</td><td>${fmt(s.last)}</td></tr>`).join('')||'<tr><td colspan="5">مفيش طلاب سجلوا بعد</td></tr>'}
+    <table class="tbl"><thead><tr><th>الطالب</th><th>المستوى</th><th>الجلسات</th><th>الدقة</th><th>XP</th><th>آخر نشاط</th></tr></thead><tbody>
+    ${list.map(s=>`<tr data-k="${esc(s.key)}"><td>${esc(s.name)}</td><td>${(()=>{const L=lvlOfT(s.xp||0);return L.emoji+' '+L.name})()}</td><td>${s.n}</td><td>${s.t?Math.round(s.c/s.t*100)+'%':'-'}</td><td>${s.xp}</td><td>${fmt(s.last)}</td></tr>`).join('')||'<tr><td colspan="6">مفيش طلاب سجلوا بعد</td></tr>'}
     </tbody></table>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
