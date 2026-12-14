@@ -53,7 +53,7 @@ html,body{scrollbar-width:none;-ms-overflow-style:none}
 .argb{background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:argb 5s linear infinite;filter:drop-shadow(0 0 10px rgba(0,229,255,.55))}
 .wish b{font-weight:900;letter-spacing:.1em;font-style:normal;background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:argb 5s linear infinite;filter:drop-shadow(0 0 10px rgba(255,46,147,.5))}
 header::after{content:'';display:block;height:2px;background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;animation:argb 4s linear infinite;opacity:.9}
-.hin{max-width:980px;margin:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hin{max-width:980px;margin:auto;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .logo{font-family:'Orbitron',system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:1.5rem;direction:ltr;background:linear-gradient(90deg,var(--cyan),var(--lime),var(--yellow),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(0,229,255,.5))}
 .chips{display:flex;gap:8px;align-items:center}
 .chip{padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:.9rem;cursor:pointer;color:#fff}
@@ -261,7 +261,7 @@ body{min-height:100dvh}
 }
 /* ===== header polish ===== */
 .logo{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;cursor:pointer;user-select:none;background:none;-webkit-text-fill-color:currentColor;color:#fff;filter:none;font-family:inherit}
-.logotx{font-family:'Orbitron',system-ui,'Segoe UI',Arial,sans-serif;font-weight:900;font-size:clamp(1.02rem,4.4vw,1.45rem);letter-spacing:.05em;direction:ltr;background:linear-gradient(100deg,#00e5ff,#b6ff00 34%,#ffd60a 62%,#ff2e93);background-size:180% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(0,229,255,.45))}
+.logotx{font-family:'Orbitron',system-ui,'Segoe UI',Arial,sans-serif;font-weight:900;font-size:clamp(.86rem,3.7vw,1.22rem);letter-spacing:.03em;white-space:nowrap;direction:ltr;background:linear-gradient(100deg,#00e5ff,#b6ff00 34%,#ffd60a 62%,#ff2e93);background-size:180% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(0,229,255,.45))}
 .bolt{width:26px;height:26px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,214,10,.22),rgba(255,46,147,.26));border:1px solid rgba(255,214,10,.45);box-shadow:0 0 14px rgba(255,214,10,.22) inset;flex:none}
 .bolt svg{width:15px;height:15px;display:block}
 .chips{gap:8px;flex:none}
@@ -274,6 +274,7 @@ body{min-height:100dvh}
 .iconbtn svg{width:17px;height:17px;display:block}
 .mdc{display:inline-flex;vertical-align:-3px}
 .foot .fteach{font-family:'Space Grotesk','Cairo',system-ui,Arial,sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.05em;background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:argb 5s linear infinite;filter:drop-shadow(0 0 8px rgba(255,46,147,.45))}
+@media(max-width:380px){.bolt{display:none}.chips .chip{font-size:.78rem;padding:0 10px}}
 </style>
 </head>
 <body>
