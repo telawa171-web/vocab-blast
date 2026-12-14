@@ -1635,6 +1635,18 @@ if(ON&&OL.code){setTimeout(checkNew,5000);setInterval(checkNew,300000);setTimeou
     loadWords(OL.classId||OL.code).then(()=>{if(view==='home')home()});
   }).catch(()=>{});
 }
+/* استرجاع جلسة المعلم بعد إعادة تحميل الصفحة أو تغيير حجم الشاشة */
+(async function(){
+  try{
+    const f=await loadFB();
+    f.auth.onAuthStateChanged(u=>{
+      if(u&&!u.isAnonymous){
+        const wasTeacher=T;T=true;
+        if(!wasTeacher&&(view==='home'||view===undefined))panel();
+      }
+    });
+  }catch(e){}
+})();
 })();
 
 </script>
