@@ -1222,6 +1222,26 @@ async function applyProfiles(code){
     if(n)toast('تم تحديث بيانات '+n+' طالب');
   }catch(e){}
 }
+async function setStuCode(id,oldCode,name){
+  const n=prompt('الكود الجديد لـ '+name,oldCode||'');
+  if(n===null)return;
+  const nc=n.trim().toUpperCase();
+  if(!/^[A-Z0-9]{3,10}$/.test(nc))return toast('الكود لازم 3 إلى 10 حروف إنجليزي أو أرقام');
+  if(nc===oldCode)return;
+  try{
+    const f=await loadFB();
+    const ex=await f.db.collection('codes').doc(nc).get();
+    if(ex.exists)return toast('الكود ده مستخدم بالفعل');
+    let old={};
+    if(oldCode){const d=await f.db.collection('codes').doc(oldCode).get();if(d.exists)old=d.data()||{}}
+    old.name=name;old.classId=TC.code;old.className=TC.name||'';old.student=id;
+    await f.db.collection('codes').doc(nc).set(old);
+    if(oldCode)await f.db.collection('codes').doc(oldCode).delete();
+    await f.db.collection('classes').doc(TC.code).collection('students').doc(id).update({code:nc});
+    toast('كود '+name+' بقى '+nc+' \u2705');
+    studentsTab(TC.code);
+  }catch(e){toast('تعذر التغيير: '+(e.code||e.message||e))}
+}
 async function studentsTab(code){
   try{
     await applyProfiles(code);
@@ -1232,13 +1252,14 @@ async function studentsTab(code){
     <div class="q onscr"><h3>➕ طالب جديد</h3>
     <input class="oinp" id="sn" placeholder="اسم الطالب">
     <input class="oinp" id="sp" placeholder="رقم واتساب (اختياري) 01xxxxxxxxx" dir="ltr" style="text-align:left">
-    <div class="acts"><button class="btn" data-ob="addstu">إضافة وتوليد كود</button></div></div>
-    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3><p class="sub">اسم في كل سطر، وممكن تحط الرقم بعده بعلامة |</p>
+    <input class="oinp" id="sc" placeholder="كود تختاره انت (اختياري) مثال AHMED1" dir="ltr" style="text-align:left;text-transform:uppercase">
+    <div class="acts"><button class="btn" data-ob="addstu">إضافة</button></div></div>
+    <div class="q onscr"><h3>📥 أسماء مرة واحدة</h3><p class="sub">اسم في كل سطر، وممكن تحط الرقم والكود بعده بعلامة | — مثال: أحمد|01012345678|AHMED1 (لو سيبت الكود فاضي هيتولّد لوحده)</p>
     <textarea class="oinp" id="sb" placeholder="أحمد محمد|01012345678&#10;سارة علي"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulkstu">توليد أكواد للكل</button></div></div>
     <div class="acts" style="justify-content:flex-start"><button class="btn yellow" data-ob="shareall">📤 إرسال كل الأكواد</button></div>
     <h3>الطلاب (${list.length})</h3>
-    <div class="wl">${list.map(x=>`<div class="wi"><b>${esc(x.name)}</b><small style="opacity:.7">${esc(x.phone||'')}</small><span class="a"><b class="en" style="color:var(--yellow);letter-spacing:.15em">${esc(x.code||'')}</b></span><button class="ochip" data-ob="wastu" data-p="${esc(x.phone||'')}" data-n="${esc(x.name)}" data-c="${esc(x.code||'')}" style="margin-inline-start:6px">📲</button><button class="ochip" data-ob="copystu" data-t="${esc(x.code||'')}" style="margin-inline-start:4px">📋</button><button class="ochip" data-ob="delstu" data-i="${esc(x.id)}" style="margin-inline-start:4px">🗑️</button></div>`).join('')||'<p class="sub">مفيش طلاب لسه</p>'}</div>`;
+    <div class="wl">${list.map(x=>`<div class="wi"><b>${esc(x.name)}</b><small style="opacity:.7">${esc(x.phone||'')}</small><span class="a"><b class="en" style="color:var(--yellow);letter-spacing:.15em">${esc(x.code||'')}</b></span><button class="ochip" data-ob="wastu" data-p="${esc(x.phone||'')}" data-n="${esc(x.name)}" data-c="${esc(x.code||'')}" style="margin-inline-start:6px">📲</button><button class="ochip" data-ob="setstu" data-i="${esc(x.id)}" data-c="${esc(x.code||'')}" data-n="${esc(x.name)}" style="margin-inline-start:4px">✏️</button><button class="ochip" data-ob="copystu" data-t="${esc(x.code||'')}" style="margin-inline-start:4px">📋</button><button class="ochip" data-ob="delstu" data-i="${esc(x.id)}" style="margin-inline-start:4px">🗑️</button></div>`).join('')||'<p class="sub">مفيش طلاب لسه</p>'}</div>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
 async function addStudents(items){
@@ -1247,8 +1268,12 @@ async function addStudents(items){
   const out=[];
   for(const it of items){
     const name=it.name, phone=it.phone||'';
-    let code;
-    do{code=Array.from({length:5},()=>ch[Math.random()*ch.length|0]).join('')}while((await f.db.collection('codes').doc(code).get()).exists);
+    let code=(it.code||'').trim().toUpperCase();
+    if(code){
+      if(!/^[A-Z0-9]{3,10}$/.test(code)){toast('كود '+name+' مرفوض: 3 إلى 10 حروف إنجليزي أو أرقام');continue}
+      if((await f.db.collection('codes').doc(code).get()).exists){toast('كود '+code+' مستخدم بالفعل، اتولّد غيره لـ '+name);code=''}
+    }
+    if(!code)do{code=Array.from({length:5},()=>ch[Math.random()*ch.length|0]).join('')}while((await f.db.collection('codes').doc(code).get()).exists);
     const ref=await f.db.collection('classes').doc(TC.code).collection('students').add({name,phone,code,createdAt:new Date()});
     await f.db.collection('codes').doc(code).set({name,classId:TC.code,className:TC.name||'',student:ref.id});
     out.push({name,code,phone});
@@ -1400,16 +1425,18 @@ const OB={
     await addWords(list);await wordsTab(TC.code);toast('تمت إضافة '+list.length+' كلمة ✅');
   },
   defaults:async()=>{if(!confirm('استيراد '+DEFAULT.length+' كلمة في الدرس '+TLESS+'؟'))return;await addWords(DEFAULT.map(w=>({en:w.en,pos:w.pos,ar:w.ar,lesson:TLESS})));await wordsTab(TC.code);toast('تم الاستيراد ✅')},
+  setstu:async b=>{await setStuCode(b.dataset.i,b.dataset.c,b.dataset.n)},
   addstu:async()=>{
     const n=document.getElementById('sn').value.trim();
     const ph=document.getElementById('sp').value.trim();
     if(n.length<2)return note('اكتب اسم الطالب');
-    const out=await addStudents([{name:n,phone:ph}]);
+    const sc=(document.getElementById('sc')||{}).value||'';
+    const out=await addStudents([{name:n,phone:ph,code:sc.trim()}]);
     await studentsTab(TC.code);toast('كود '+out[0].name+': '+out[0].code);
   },
   bulkstu:async()=>{
     const items=document.getElementById('sb').value.split('\n').map(x=>x.trim()).filter(x=>x.length>1)
-      .map(l=>{const p=l.split('|');return{name:(p[0]||'').trim(),phone:(p[1]||'').trim()}})
+      .map(l=>{const p=l.split('|');return{name:(p[0]||'').trim(),phone:(p[1]||'').trim(),code:(p[2]||'').trim()}})
       .filter(x=>x.name.length>1);
     if(!items.length)return note('اكتب أسماء، اسم في كل سطر');
     const out=await addStudents(items);
