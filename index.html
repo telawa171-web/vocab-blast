@@ -325,14 +325,14 @@ const POS={n:'اسم',v:'فعل',adj:'صفة',adv:'ظرف',conj:'حرف ربط',
 const KEY='vocabblast_v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'{}');S.p=S.p||{};S.xp=S.xp||0;S.best=S.best||0;
 const LEVELS=[
- {n:1,name:'مبتدئ',emoji:'🌱',min:0},
- {n:2,name:'متعلّم',emoji:'📗',min:100},
- {n:3,name:'متمرّن',emoji:'⚡',min:250},
- {n:4,name:'متمكّن',emoji:'🎯',min:500},
- {n:5,name:'محترف',emoji:'🔥',min:900},
- {n:6,name:'خبير',emoji:'💎',min:1500},
- {n:7,name:'أسطورة',emoji:'👑',min:2500},
- {n:8,name:'بطل المدرسة',emoji:'🏆',min:4000}
+ {n:1,name:'برونز',emoji:'🥉',min:0},
+ {n:2,name:'سيلفر',emoji:'🥈',min:100},
+ {n:3,name:'جولد',emoji:'🥇',min:250},
+ {n:4,name:'بلاتينيوم',emoji:'💠',min:500},
+ {n:5,name:'دايموند',emoji:'💎',min:900},
+ {n:6,name:'كراون',emoji:'👑',min:1500},
+ {n:7,name:'آيس',emoji:'🎖️',min:2500},
+ {n:8,name:'كونكرر',emoji:'🏆',min:4000}
 ];
 function lvlOf(xp){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(xp>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
@@ -1354,14 +1354,14 @@ async function addGram(list){
   await batch.commit();
 }
 const LEVELS_T=[
- {n:1,name:'مبتدئ',emoji:'🌱',min:0},
- {n:2,name:'متعلّم',emoji:'📗',min:100},
- {n:3,name:'متمرّن',emoji:'⚡',min:250},
- {n:4,name:'متمكّن',emoji:'🎯',min:500},
- {n:5,name:'محترف',emoji:'🔥',min:900},
- {n:6,name:'خبير',emoji:'💎',min:1500},
- {n:7,name:'أسطورة',emoji:'👑',min:2500},
- {n:8,name:'بطل المدرسة',emoji:'🏆',min:4000}
+ {n:1,name:'برونز',emoji:'🥉',min:0},
+ {n:2,name:'سيلفر',emoji:'🥈',min:100},
+ {n:3,name:'جولد',emoji:'🥇',min:250},
+ {n:4,name:'بلاتينيوم',emoji:'💠',min:500},
+ {n:5,name:'دايموند',emoji:'💎',min:900},
+ {n:6,name:'كراون',emoji:'👑',min:1500},
+ {n:7,name:'آيس',emoji:'🎖️',min:2500},
+ {n:8,name:'كونكرر',emoji:'🏆',min:4000}
 ];
 function lvlOfT(xp){let cur=LEVELS_T[0];for(let i=0;i<LEVELS_T.length;i++){if((xp||0)>=LEVELS_T[i].min)cur=LEVELS_T[i];else break}return cur}
 async function resTab(code){
