@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>ai test</title>
+<pre id="out">start</pre>
+<script>
+const L=(m)=>{document.getElementById('out').textContent+='\n'+m;};
+window.onerror=(m,s,l,c,e)=>{L('ERR '+m+' @'+l);};
+</script>
+<script type="module">
+const AISK='6LcJMkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw';
+const L=(m)=>{document.getElementById('out').textContent+='\n'+m;};
+try{
+  const b='https://www.gstatic.com/firebasejs/11.10.0/';
+  const mods=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-app-check.js'),import(b+'firebase-ai.js')]);
+  const A=mods[0],C=mods[1],AI=mods[2];
+  L('modules ok');
+  const app=A.initializeApp({apiKey:"AIzaSyDWgy5HDYTn1Xig0i_-Hn-fiaSxJ7LUm60",authDomain:"xmas-b8c29.firebaseapp.com",projectId:"xmas-b8c29",storageBucket:"xmas-b8c29.firebasestorage.app",messagingSenderId:"538853615787",appId:"1:538853615787:web:b22f8a69f3e5cdfbefafee"});
+  const ac=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(AISK),isTokenAutoRefreshEnabled:true});
+  L('appcheck init ok');
+  try{const t=await ac.getToken();L('appcheck token '+t.token.slice(0,12)+'...');}catch(e){L('appcheck token FAIL '+e.message);}
+  const ai=AI.getAI(app,{backend:new AI.GoogleAIBackend()});
+  L('ai ok');
+  const m=AI.getGenerativeModel(ai,{model:'gemini-2.5-flash',generationConfig:{temperature:0.2,responseMimeType:'application/json'}});
+  const r=await m.generateContent('Return JSON: {"ok":true}');
+  L('GEN: '+r.response.text());
+}catch(e){L('FAIL '+(e&&e.message||e));}
+L('done');
+</script>
