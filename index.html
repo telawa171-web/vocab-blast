@@ -1164,7 +1164,7 @@ async function wordsTab(code){
     document.getElementById('tb').innerHTML=`
     <div class="row"><span class="lbl">الدرس:</span>
       ${lessons.map(l=>`<button class="chip ${TLESS===l?'on':''}" data-ob="setlesson" data-v="${esc(l)}" title="اضغط مرتين لتغيير اسم الدرس">درس ${esc(l)}</button>`).join('')}
-      <button class="chip" data-ob="newlesson">➕ درس جديد</button></div>
+      <button class="chip" data-ob="newlesson">➕ درس جديد</button><button class="chip" data-ob="renameless">✏️ تغيير اسم الدرس</button></div>
     <div class="q onscr"><h3>➕ إضافة كلمة للدرس ${esc(TLESS)}</h3>
     <input class="oinp" id="we" placeholder="word" dir="ltr" style="text-align:left">
     <select class="oinp" id="wp"><option value="n">اسم</option><option value="v">فعل</option><option value="adj">صفة</option><option value="adv">ظرف</option></select>
@@ -1434,6 +1434,7 @@ const OB={
     catch(e){note('تعذر الحذف: '+esc(e.code||e.message||e))}
   },
   setlesson:b=>{const v=b.dataset.v;if(TLESS===v&&LASTLESSV===v&&Date.now()-LASTLESS<600){LASTLESS=0;return renameLesson(v)}LASTLESS=Date.now();LASTLESSV=v;TLESS=v;wordsTab(TC.code)},
+  renameless:()=>renameLesson(TLESS),
   newlesson:()=>{const n=prompt('اسم الدرس الجديد (مثلاً 2 أو Unit 3)');if(n&&n.trim()){TLESS=n.trim();wordsTab(TC.code)}},
   wastu:b=>{
     const u=waLink(b.dataset.p,b.dataset.n,b.dataset.c);
