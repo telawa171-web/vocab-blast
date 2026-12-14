@@ -14,8 +14,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+<script>try{if(localStorage.getItem('vb_theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
 <style>
-:root{--bg:#0a0524;--card:rgba(255,255,255,.07);--pink:#ff2e93;--cyan:#00e5ff;--lime:#b6ff00;--yellow:#ffd60a;--purple:#9b5cff;--orange:#ff7a00;--red:#ff3b3b}
+:root{--ringtrack:255,255,255;--bg:#0a0524;--card:rgba(255,255,255,.07);--pink:#ff2e93;--cyan:#00e5ff;--lime:#b6ff00;--yellow:#ffd60a;--purple:#9b5cff;--orange:#ff7a00;--red:#ff3b3b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;font-family:'Cairo',system-ui,'Segoe UI',Tahoma,'Noto Naskh Arabic',Arial,sans-serif;color:#fff;background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .bg{position:fixed;inset:0;z-index:-1;background:
@@ -378,6 +379,63 @@ header{overflow:visible}
 @media(min-width:900px){:root{--lg-blur:30px}
   .mode:hover{box-shadow:0 34px 80px -26px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.7)!important}}
 @media(prefers-reduced-motion:reduce){.chip::before,.stat::before,.q::before,.fitem::before,.note::before,.repcard::before,.mode::before,.stat::after,.q::after,.fitem::after,.mode::after{animation:none!important}}
+
+/* ================= THEME: LIGHT ================= */
+html[data-theme="light"]{color-scheme:light;--ringtrack:20,16,58}
+html[data-theme="light"] body{color:#171238;background:#eef1fb}
+html[data-theme="light"] .bg{background:
+ radial-gradient(620px 420px at 88% 6%,rgba(255,46,147,.15),transparent),
+ radial-gradient(720px 520px at 6% 94%,rgba(0,190,255,.17),transparent),
+ radial-gradient(520px 420px at 50% 46%,rgba(155,92,255,.12),transparent),
+ linear-gradient(180deg,#f8faff,#eceffb)}
+html[data-theme="light"] header{background:rgba(255,255,255,.82)!important;border-bottom:1px solid rgba(20,16,58,.08)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%)!important;backdrop-filter:blur(18px) saturate(170%)!important;
+ box-shadow:0 10px 26px -20px rgba(20,16,58,.55)}
+html[data-theme="light"] .chips .chip{background:linear-gradient(180deg,#fff,#f0f3ff);border:1px solid rgba(20,16,58,.10);color:#171238;box-shadow:0 8px 18px -13px rgba(20,16,58,.5)}
+html[data-theme="light"] .lvlchip b,html[data-theme="light"] .lvlchip i{color:#171238}
+html[data-theme="light"] .iconbtn{color:#171238}
+html[data-theme="light"] #mutebtn svg{stroke:#171238}
+html[data-theme="light"] .chip:not(.on),html[data-theme="light"] .stat,html[data-theme="light"] .q,
+html[data-theme="light"] .fitem,html[data-theme="light"] .srch,html[data-theme="light"] .note,
+html[data-theme="light"] .repcard,html[data-theme="light"] .chatbox,html[data-theme="light"] .wi,
+html[data-theme="light"] .miss,html[data-theme="light"] .opt,html[data-theme="light"] .ochip,
+html[data-theme="light"] .fc .face,html[data-theme="light"] .hud .chip{
+  background-color:#fff!important;
+  background-image:linear-gradient(158deg,#fff 0%,#f8faff 55%,#eef2ff 100%)!important;
+  border-color:rgba(20,16,58,.10)!important;color:#171238!important;text-shadow:none!important;
+  box-shadow:0 16px 36px -22px rgba(20,16,58,.5),inset 0 1px 0 #fff!important}
+html[data-theme="light"] .stat{background-image:
+  radial-gradient(120% 120% at 50% -26%,#fff,transparent 58%),
+  linear-gradient(158deg,rgba(0,214,255,.20),rgba(120,80,255,.17) 58%,rgba(255,46,147,.13))!important;
+  border-color:rgba(120,80,255,.18)!important}
+html[data-theme="light"] .q{background-image:
+  radial-gradient(130% 100% at 50% -34%,#fff,transparent 60%),
+  linear-gradient(160deg,rgba(80,120,255,.11),rgba(140,90,255,.11) 55%,rgba(255,46,147,.07))!important;
+  border-color:rgba(120,90,255,.16)!important}
+html[data-theme="light"] .wi,html[data-theme="light"] .miss{border-color:rgba(20,16,58,.09)!important}
+html[data-theme="light"] .sub,html[data-theme="light"] small,html[data-theme="light"] .row .lbl,
+html[data-theme="light"] .foot{color:#5a5580}
+html[data-theme="light"] .hero{color:#171238}
+html[data-theme="light"] .foot{border-top-color:rgba(20,16,58,.10)}
+html[data-theme="light"] .foot .fitem{background:rgba(255,255,255,.9);border-color:rgba(20,16,58,.10);color:#3b3663}
+html[data-theme="light"] .foot .fphone{color:#241f4d}
+html[data-theme="light"] .foot .fplace{color:#3b3663}
+html[data-theme="light"] input.srch{background:#fff!important;color:#171238!important;border-color:rgba(20,16,58,.16)!important}
+html[data-theme="light"] input.inp{background:#fff!important;color:#171238!important}
+html[data-theme="light"] .prog,html[data-theme="light"] .timer{background:rgba(20,16,58,.10)!important;box-shadow:inset 0 1px 4px rgba(20,16,58,.16)}
+html[data-theme="light"] .bub.me{background:linear-gradient(135deg,rgba(0,200,255,.16),rgba(155,92,255,.16));border-color:rgba(0,170,255,.38);color:#171238}
+html[data-theme="light"] .bub.te{background:rgba(150,220,0,.18);border-color:rgba(110,170,0,.38);color:#3d5a00}
+html[data-theme="light"] .btn.ghost{background:#fff;color:#171238;border-color:rgba(20,16,58,.14)}
+html[data-theme="light"] .spk{background:rgba(20,16,58,.08);color:#171238}
+html[data-theme="light"] .hwGlow{opacity:.10}
+html[data-theme="light"] .argb{filter:none}
+html[data-theme="light"] .mode{color:#fff!important}
+html[data-theme="light"] .mode h3{color:#fff!important}
+html[data-theme="light"] .mode p{color:rgba(255,255,255,.93)!important}
+html[data-theme="light"] .mode{box-shadow:0 24px 50px -24px rgba(20,16,58,.55),inset 0 1px 0 rgba(255,255,255,.5)!important}
+.themebtn .icsun{display:none}
+html[data-theme="light"] .themebtn .icsun{display:block}
+html[data-theme="light"] .themebtn .icmoon{display:none}
 </style>
 </head>
 <body>
@@ -385,7 +443,7 @@ header{overflow:visible}
 <canvas id="cf"></canvas>
 <header><div class="hin">
   <div class="logo" data-act="home" title="الرئيسية"><span class="logotx">VOCAB BLAST</span><span class="bolt"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span></div>
-  <div class="chips"><span class="chip lvlchip" id="lvl"></span><button class="chip iconbtn" data-act="mute" id="mutebtn" aria-label="الصوت"></button></div>
+  <div class="chips"><span class="chip lvlchip" id="lvl"></span><button class="chip iconbtn" data-act="mute" id="mutebtn" aria-label="الصوت"></button><button class="chip iconbtn themebtn" data-act="theme" id="themebtn" aria-label="تبديل الوضع"><svg class="icmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></svg><svg class="icsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button></div>
 </div><div class="wrow" id="wrow" hidden><span class="wish" id="wish">With Best Wishes <b id="tname"></b></span></div><svg class="hwave" viewBox="0 0 1200 16" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hgrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0" spreadMethod="repeat"><stop offset="0" stop-color="#00e5ff"/><stop offset="0.2" stop-color="#5dffb0"/><stop offset="0.4" stop-color="#ffd60a"/><stop offset="0.6" stop-color="#ff2e93"/><stop offset="0.8" stop-color="#9b5cff"/><stop offset="1" stop-color="#00e5ff"/><animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="600 0" dur="20s" repeatCount="indefinite"/></linearGradient></defs><path class="hwGlow" d="M0 8.00 L8 7.25 L16 6.55 L24 5.95 L32 5.47 L40 5.15 L48 5.01 L56 5.05 L64 5.29 L72 5.69 L80 6.24 L88 6.90 L96 7.62 L104 8.38 L112 9.10 L120 9.76 L128 10.31 L136 10.71 L144 10.95 L152 10.99 L160 10.85 L168 10.53 L176 10.05 L184 9.45 L192 8.75 L200 8.00 L208 7.25 L216 6.55 L224 5.95 L232 5.47 L240 5.15 L248 5.01 L256 5.05 L264 5.29 L272 5.69 L280 6.24 L288 6.90 L296 7.62 L304 8.38 L312 9.10 L320 9.76 L328 10.31 L336 10.71 L344 10.95 L352 10.99 L360 10.85 L368 10.53 L376 10.05 L384 9.45 L392 8.75 L400 8.00 L408 7.25 L416 6.55 L424 5.95 L432 5.47 L440 5.15 L448 5.01 L456 5.05 L464 5.29 L472 5.69 L480 6.24 L488 6.90 L496 7.62 L504 8.38 L512 9.10 L520 9.76 L528 10.31 L536 10.71 L544 10.95 L552 10.99 L560 10.85 L568 10.53 L576 10.05 L584 9.45 L592 8.75 L600 8.00 L608 7.25 L616 6.55 L624 5.95 L632 5.47 L640 5.15 L648 5.01 L656 5.05 L664 5.29 L672 5.69 L680 6.24 L688 6.90 L696 7.62 L704 8.38 L712 9.10 L720 9.76 L728 10.31 L736 10.71 L744 10.95 L752 10.99 L760 10.85 L768 10.53 L776 10.05 L784 9.45 L792 8.75 L800 8.00 L808 7.25 L816 6.55 L824 5.95 L832 5.47 L840 5.15 L848 5.01 L856 5.05 L864 5.29 L872 5.69 L880 6.24 L888 6.90 L896 7.62 L904 8.38 L912 9.10 L920 9.76 L928 10.31 L936 10.71 L944 10.95 L952 10.99 L960 10.85 L968 10.53 L976 10.05 L984 9.45 L992 8.75 L1000 8.00 L1008 7.25 L1016 6.55 L1024 5.95 L1032 5.47 L1040 5.15 L1048 5.01 L1056 5.05 L1064 5.29 L1072 5.69 L1080 6.24 L1088 6.90 L1096 7.62 L1104 8.38 L1112 9.10 L1120 9.76 L1128 10.31 L1136 10.71 L1144 10.95 L1152 10.99 L1160 10.85 L1168 10.53 L1176 10.05 L1184 9.45 L1192 8.75 L1200 8.00"/><path class="hwMid" d="M0 8.00 L8 7.25 L16 6.55 L24 5.95 L32 5.47 L40 5.15 L48 5.01 L56 5.05 L64 5.29 L72 5.69 L80 6.24 L88 6.90 L96 7.62 L104 8.38 L112 9.10 L120 9.76 L128 10.31 L136 10.71 L144 10.95 L152 10.99 L160 10.85 L168 10.53 L176 10.05 L184 9.45 L192 8.75 L200 8.00 L208 7.25 L216 6.55 L224 5.95 L232 5.47 L240 5.15 L248 5.01 L256 5.05 L264 5.29 L272 5.69 L280 6.24 L288 6.90 L296 7.62 L304 8.38 L312 9.10 L320 9.76 L328 10.31 L336 10.71 L344 10.95 L352 10.99 L360 10.85 L368 10.53 L376 10.05 L384 9.45 L392 8.75 L400 8.00 L408 7.25 L416 6.55 L424 5.95 L432 5.47 L440 5.15 L448 5.01 L456 5.05 L464 5.29 L472 5.69 L480 6.24 L488 6.90 L496 7.62 L504 8.38 L512 9.10 L520 9.76 L528 10.31 L536 10.71 L544 10.95 L552 10.99 L560 10.85 L568 10.53 L576 10.05 L584 9.45 L592 8.75 L600 8.00 L608 7.25 L616 6.55 L624 5.95 L632 5.47 L640 5.15 L648 5.01 L656 5.05 L664 5.29 L672 5.69 L680 6.24 L688 6.90 L696 7.62 L704 8.38 L712 9.10 L720 9.76 L728 10.31 L736 10.71 L744 10.95 L752 10.99 L760 10.85 L768 10.53 L776 10.05 L784 9.45 L792 8.75 L800 8.00 L808 7.25 L816 6.55 L824 5.95 L832 5.47 L840 5.15 L848 5.01 L856 5.05 L864 5.29 L872 5.69 L880 6.24 L888 6.90 L896 7.62 L904 8.38 L912 9.10 L920 9.76 L928 10.31 L936 10.71 L944 10.95 L952 10.99 L960 10.85 L968 10.53 L976 10.05 L984 9.45 L992 8.75 L1000 8.00 L1008 7.25 L1016 6.55 L1024 5.95 L1032 5.47 L1040 5.15 L1048 5.01 L1056 5.05 L1064 5.29 L1072 5.69 L1080 6.24 L1088 6.90 L1096 7.62 L1104 8.38 L1112 9.10 L1120 9.76 L1128 10.31 L1136 10.71 L1144 10.95 L1152 10.99 L1160 10.85 L1168 10.53 L1176 10.05 L1184 9.45 L1192 8.75 L1200 8.00"/><path class="hwCore" d="M0 8.00 L8 7.25 L16 6.55 L24 5.95 L32 5.47 L40 5.15 L48 5.01 L56 5.05 L64 5.29 L72 5.69 L80 6.24 L88 6.90 L96 7.62 L104 8.38 L112 9.10 L120 9.76 L128 10.31 L136 10.71 L144 10.95 L152 10.99 L160 10.85 L168 10.53 L176 10.05 L184 9.45 L192 8.75 L200 8.00 L208 7.25 L216 6.55 L224 5.95 L232 5.47 L240 5.15 L248 5.01 L256 5.05 L264 5.29 L272 5.69 L280 6.24 L288 6.90 L296 7.62 L304 8.38 L312 9.10 L320 9.76 L328 10.31 L336 10.71 L344 10.95 L352 10.99 L360 10.85 L368 10.53 L376 10.05 L384 9.45 L392 8.75 L400 8.00 L408 7.25 L416 6.55 L424 5.95 L432 5.47 L440 5.15 L448 5.01 L456 5.05 L464 5.29 L472 5.69 L480 6.24 L488 6.90 L496 7.62 L504 8.38 L512 9.10 L520 9.76 L528 10.31 L536 10.71 L544 10.95 L552 10.99 L560 10.85 L568 10.53 L576 10.05 L584 9.45 L592 8.75 L600 8.00 L608 7.25 L616 6.55 L624 5.95 L632 5.47 L640 5.15 L648 5.01 L656 5.05 L664 5.29 L672 5.69 L680 6.24 L688 6.90 L696 7.62 L704 8.38 L712 9.10 L720 9.76 L728 10.31 L736 10.71 L744 10.95 L752 10.99 L760 10.85 L768 10.53 L776 10.05 L784 9.45 L792 8.75 L800 8.00 L808 7.25 L816 6.55 L824 5.95 L832 5.47 L840 5.15 L848 5.01 L856 5.05 L864 5.29 L872 5.69 L880 6.24 L888 6.90 L896 7.62 L904 8.38 L912 9.10 L920 9.76 L928 10.31 L936 10.71 L944 10.95 L952 10.99 L960 10.85 L968 10.53 L976 10.05 L984 9.45 L992 8.75 L1000 8.00 L1008 7.25 L1016 6.55 L1024 5.95 L1032 5.47 L1040 5.15 L1048 5.01 L1056 5.05 L1064 5.29 L1072 5.69 L1080 6.24 L1088 6.90 L1096 7.62 L1104 8.38 L1112 9.10 L1120 9.76 L1128 10.31 L1136 10.71 L1144 10.95 L1152 10.99 L1160 10.85 L1168 10.53 L1176 10.05 L1184 9.45 L1192 8.75 L1200 8.00"/></svg></header>
 <div class="note" id="note" hidden></div>
 <main class="wrap" id="app"></main>
@@ -553,7 +611,7 @@ function home(){stopT();view='home';header();
   <h1 class="hero">جاهز تحفظ <span>${W.length} كلمة</span> بقوة؟ 🚀</h1>
   <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. كل كلمة تجاوبها صح 3 مرات متتالية تصير «متقنة» ✅</p>
   <div class="stats">
-    <div class="stat"><div class="ring" style="background:conic-gradient(var(--lime) ${pct*3.6}deg,rgba(255,255,255,.12) 0)"><i>${pct}%</i></div><small>الإتقان (${m}/${W.length})</small></div>
+    <div class="stat"><div class="ring" style="background:conic-gradient(var(--lime) ${pct*3.6}deg,rgba(var(--ringtrack),.12) 0)"><i>${pct}%</i></div><small>الإتقان (${m}/${W.length})</small></div>
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
@@ -786,6 +844,10 @@ const actions={
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
   mpick:mPick};
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('vb_theme',t)}catch(e){}
+  var b=document.getElementById('themebtn');if(b)b.setAttribute('aria-label',t==='light'?'الوضع الليلي':'الوضع النهاري')}
+function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light')}
+actions.theme=function(){toggleTheme()};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;e.stopPropagation();if(actions[t.dataset.act])actions[t.dataset.act](t)});
 document.addEventListener('input',e=>{if(e.target.id==='q')wlist(e.target.value)});
 document.addEventListener('keydown',e=>{
