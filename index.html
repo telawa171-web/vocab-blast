@@ -275,6 +275,22 @@ body{min-height:100dvh}
 .mdc{display:inline-flex;vertical-align:-3px}
 .foot .fteach{font-family:'Space Grotesk','Cairo',system-ui,Arial,sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.05em;background:linear-gradient(90deg,#ff2e93,#ffd60a,#b6ff00,#00e5ff,#9b5cff,#ff2e93);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:argb 5s linear infinite;filter:drop-shadow(0 0 8px rgba(255,46,147,.45))}
 @media(max-width:380px){.bolt{display:none}.chips .chip{font-size:.78rem;padding:0 10px}}
+/* ===== glass effect ===== */
+.chip,.stat,.q,.miss,.chatbox,.fitem,.srch,.res,.repcard,.note{
+  background:linear-gradient(158deg,rgba(255,255,255,.17),rgba(255,255,255,.055) 42%,rgba(255,255,255,.11))!important;
+  border:1px solid rgba(255,255,255,.26)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.06)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.wi{
+  background:linear-gradient(158deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 45%,rgba(255,255,255,.10))!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+.btn.ghost{background:linear-gradient(158deg,rgba(255,255,255,.20),rgba(255,255,255,.06))!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:0 6px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+header{background:rgba(10,5,36,.52)!important;-webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%)}
+.chips .chip{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
 </style>
 </head>
 <body>
