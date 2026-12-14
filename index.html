@@ -282,17 +282,17 @@ body{min-height:100dvh}
 :root{
   --lg-blur:24px;--lg-sat:160%;
   --lg-shadow:0 26px 64px -24px rgba(0,0,0,.78),0 8px 22px -10px rgba(0,0,0,.45);
-  --lg-inner:inset 0 1px 0 rgba(255,255,255,.40),inset 0 -1px 0 rgba(255,255,255,.09),inset 0 0 30px rgba(255,255,255,.028);
+  --lg-inner:inset 0 1px 0 rgba(255,255,255,.58),inset 0 -1px 0 rgba(255,255,255,.16),inset 0 0 34px rgba(255,255,255,.055);
 }
 .chip,.stat,.q,.miss,.chatbox,.fitem,.srch,.note,.repcard,.mode,.wi{
   position:relative;isolation:isolate;
-  background-color:rgba(255,255,255,.055);
+  background-color:rgba(255,255,255,.085);
   background-image:
-    linear-gradient(90deg,rgba(0,0,0,.16) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 86%,rgba(0,0,0,.16) 100%),
-    linear-gradient(158deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.035) 38%,rgba(255,255,255,.09) 72%,rgba(255,255,255,.03) 100%),
-    radial-gradient(120% 110% at 8% -10%,rgba(140,240,255,.10),transparent 56%),
-    radial-gradient(120% 110% at 105% 115%,rgba(255,120,200,.09),transparent 56%);
-  border:1px solid rgba(255,255,255,.12);
+    linear-gradient(90deg,rgba(0,0,0,.12) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 86%,rgba(0,0,0,.12) 100%),
+    linear-gradient(158deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 38%,rgba(255,255,255,.17) 72%,rgba(255,255,255,.06) 100%),
+    radial-gradient(120% 110% at 8% -10%,rgba(150,245,255,.17),transparent 58%),
+    radial-gradient(120% 110% at 105% 115%,rgba(255,130,205,.15),transparent 58%);
+  border:1px solid rgba(255,255,255,.22);
   box-shadow:var(--lg-shadow),var(--lg-inner);
   transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,filter .3s ease;
 }
@@ -322,13 +322,17 @@ body{min-height:100dvh}
 .chip>*,.stat>*,.q>*,.mode>*,.wi>*,.miss>*{text-shadow:0 1px 3px rgba(0,0,0,.38)}
 /* list rows: light glass, no blur / no blend (60fps over 108 rows) */
 .wi,.miss{
-  background-color:rgba(255,255,255,.045);
+  background-color:rgba(255,255,255,.07);
   background-image:
-    linear-gradient(158deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,.12) 100%),
-    radial-gradient(120% 110% at 6% -10%,rgba(140,240,255,.14),transparent 60%);
-  border:1px solid rgba(255,255,255,.18);
+    linear-gradient(158deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.09) 45%,rgba(255,255,255,.20) 100%),
+    radial-gradient(120% 110% at 6% -10%,rgba(150,245,255,.22),transparent 62%);
+  border:1px solid rgba(255,255,255,.26);
   box-shadow:0 12px 30px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.06);
 }
+/* stat cards: tinted light */
+.stat{background-image:
+  radial-gradient(120% 120% at 50% -20%,rgba(255,255,255,.30),transparent 62%),
+  linear-gradient(158deg,rgba(0,229,255,.22),rgba(155,92,255,.24) 60%,rgba(255,46,147,.18))!important}
 /* radii */
 .stat{border-radius:24px!important}
 .wi{border-radius:20px!important}
