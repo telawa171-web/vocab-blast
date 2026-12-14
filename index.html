@@ -257,7 +257,7 @@ body{min-height:100dvh}
   .wrap{padding:10px 10px 40px}
   .hero{font-size:1.1rem}
   .stat b{font-size:1.1rem}
-  .ochip{font-size:.72rem;padding:5px 7px}
+  .ochip{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;padding:5px 7px}
 }
 /* ===== header polish ===== */
 .logo{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;cursor:pointer;user-select:none;background:none;-webkit-text-fill-color:currentColor;color:#fff;filter:none;font-family:inherit}
@@ -905,7 +905,7 @@ function afterHome(){
   if(T){html=`<div class="obar"><span class="ochip">👨‍🏫 معلم</span><button class="ochip" data-oa="panel">لوحة المعلم</button><button class="ochip" data-oa="tryapp">👀 معاينة</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button><button class="ochip" data-oa="tlogout">خروج</button></div>`}
   else if(OL.code){html=`<div class="obar"><span class="ochip">👤 ${esc(OL.name)}</span><span class="ochip">📚 ${esc(OL.cls||'')} • ${esc(OL.code)}</span><button class="ochip" data-oa="ask">✉️ اسأل</button><button class="ochip" data-oa="me">👤 بياناتي</button><button class="ochip" data-oa="chat">💬 محادثة</button><button class="ochip" data-oa="getapp" id="gapp">⬇️ التطبيق</button><button class="ochip" data-oa="notif" id="ntf">🔔</button><button class="ochip" data-oa="sync">🔄 تحديث</button><button class="ochip" data-oa="leave">🚪 خروج</button></div>`;
     if(window.LASTREPLY)html+=`<div class="repcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📩 رد المعلم</b><button class="ochip" data-oa="hiderep">✕</button></div><div style="margin-top:8px;line-height:1.75">${esc(window.LASTREPLY.text)}</div></div>`}
-  else{html=`<div class="obar"><button class="ochip" data-oa="join">🎓 دخول الفصل</button><button class="ochip" data-oa="tlogin">👨‍🏫 دخول المعلم</button><button class="ochip" data-oa="getapp">⬇️ نزّل التطبيق</button></div>`}
+  else{html=`<div class="obar"><button class="ochip" data-oa="join"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M3 9.5 12 5l9 4.5-9 4.5-9-4.5Z"/><path d="M7 12v3.6c0 1.5 2.2 2.9 5 2.9s5-1.4 5-2.9V12"/></svg> دخول الفصل</button><button class="ochip" data-oa="tlogin"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="3" y="4" width="18" height="11.5" rx="2.2"/><path d="M7.5 11.5l3-3 2.5 2.5 3.5-3.5"/><path d="M12 15.5V19"/><path d="M8.5 20.5h7"/></svg> دخول المعلم</button><button class="ochip" data-oa="getapp"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v9.5"/><path d="m8.2 10 3.8 3.8 3.8-3.8"/><path d="M5 19.5h14"/></svg> نزّل التطبيق</button></div>`}
   app.insertAdjacentHTML('afterbegin',html);
   hideInApp();
   if(!T&&OL.code)setTimeout(function(){checkReply(false)},400);
