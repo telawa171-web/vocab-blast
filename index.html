@@ -294,12 +294,12 @@ header{background:rgba(10,5,36,.52)!important;-webkit-backdrop-filter:blur(20px)
 .chip.on{background:linear-gradient(180deg,#ffe75a,#ffd60a)!important;color:#0a0524!important;border-color:#ffe75a!important;box-shadow:0 0 20px rgba(255,214,10,.55),inset 0 1px 0 rgba(255,255,255,.6)!important}
 /* ===== liquid glass (iOS 26 style) ===== */
 .chip,.stat,.q,.miss,.chatbox,.fitem,.srch,.repcard,.note,.wi{position:relative}
-.chip::before,.stat::before,.q::before,.chatbox::before,.fitem::before,.srch::before,.note::before,.repcard::before,.miss::before,.wi::before{
+.chip::before,.stat::before,.q::before,.chatbox::before,.fitem::before,.srch::before,.note::before,.repcard::before,.miss::before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
   background:linear-gradient(115deg,rgba(255,255,255,.60) 0%,rgba(255,255,255,.14) 16%,rgba(255,255,255,0) 34%,rgba(255,255,255,0) 64%,rgba(255,255,255,.10) 84%,rgba(255,255,255,.34) 100%);
   opacity:.55;mix-blend-mode:screen;
 }
-.chip>*,.stat>*,.q>*,.fitem>*,.srch>*,.note>*,.repcard>*,.miss>*,.wi>*{position:relative;z-index:1}
+.chip>*,.stat>*,.q>*,.fitem>*,.srch>*,.note>*,.repcard>*,.miss>*{position:relative;z-index:1}
 .stat,.q,.chip,.fitem,.srch,.note,.repcard,.chatbox{
   background-color:rgba(255,255,255,.055)!important;
   background-image:linear-gradient(158deg,rgba(255,255,255,.20),rgba(255,255,255,.055) 40%,rgba(255,255,255,.13)),
