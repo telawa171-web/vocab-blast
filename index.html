@@ -319,7 +319,7 @@ const PREPS=[['depend','on','يعتمد على'],['interested','in','مهتم ب
  .map(([en,prep,ar])=>({id:0,en,pos:'v',prep,ar,parts:[]}));
 PREPS.forEach((w,i)=>{w.id=W.length+i;w.parts=w.ar.replace(/\(.*?\)/g,'').split('/').map(s=>s.trim()).filter(Boolean)});
 W=W.concat(PREPS);
-const POS={n:'اسم',v:'فعل',adj:'صفة',adv:'ظرف'};
+const POS={n:'اسم',v:'فعل',adj:'صفة',adv:'ظرف',conj:'حرف ربط',prep:'حرف جر',phr:'تعبير'};
 
 /* ============ أدوات ============ */
 const KEY='vocabblast_v1';
@@ -1142,7 +1142,9 @@ async function wordsTab(code){
     const ws=s.docs.map(d=>({id:d.id,...d.data()}));
     const lessons=[...new Set(ws.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
     if(!lessons.length)lessons.push(TLESS);
-    if(lessons.indexOf(TLESS)<0)TLESS=lessons[0];
+    if(TLESS&&lessons.indexOf(TLESS)<0)lessons.push(TLESS);
+    lessons.sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
+    if(!TLESS)TLESS=lessons[0];
     document.getElementById('tb').innerHTML=`
     <div class="row"><span class="lbl">الدرس:</span>
       ${lessons.map(l=>`<button class="chip ${TLESS===l?'on':''}" data-ob="setlesson" data-v="${esc(l)}">درس ${esc(l)}</button>`).join('')}
@@ -1366,7 +1368,7 @@ const OB={
     await wordsTab(TC.code);toast('تمت الإضافة ✅');
   },
   bulk:async()=>{
-    const ok=['n','v','adj','adv'],list=[];
+    const ok=['n','v','adj','adv','conj','prep','phr'],list=[];
     document.getElementById('wb').value.split('\n').forEach(l=>{const p=l.split('|').map(s=>s&&s.trim());if(p[0]&&ok.includes(p[1])&&p[2])list.push({en:p[0],pos:p[1],ar:p[2],lesson:TLESS})});
     if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: word|n|المعنى');
     await addWords(list);await wordsTab(TC.code);toast('تمت إضافة '+list.length+' كلمة ✅');
