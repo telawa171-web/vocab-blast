@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>rc test</title>
+<pre id="out">start</pre>
+<script>window.onerror=(m)=>{document.getElementById('out').textContent+='\nERR '+m;};</script>
+<script src="https://www.google.com/recaptcha/enterprise.js?render=6LcJMkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw"></script>
+<script>
+const L=m=>{document.getElementById('out').textContent+='\n'+m;};
+(async()=>{
+ try{
+  L('script loaded, grecaptcha='+(typeof grecaptcha));
+  await new Promise(r=>grecaptcha.enterprise.ready(r));
+  L('ready');
+  const t=await grecaptcha.enterprise.execute('6LcJMkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw',{action:'appcheck'});
+  L('TOKEN '+String(t).slice(0,20));
+ }catch(e){L('FAIL '+(e&&e.message||e));}
+ L('done');
+})();
+</script>
