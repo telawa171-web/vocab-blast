@@ -1173,9 +1173,6 @@ async function wordsTab(code){
     <div class="q onscr"><h3>📥 إضافة مجموعة مرة واحدة</h3><p class="sub">سطر لكل كلمة بالصيغة: word|n|المعنى</p>
     <textarea class="oinp" id="wb" placeholder="application|n|طلب / استمارة"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulk">استيراد</button></div></div>
-    <div class="q onscr"><h3>📥 استيراد شروح</h3><p class="sub">سطر لكل كلمة بالصيغة: word|الشرح</p>
-    <textarea class="oinp" id="eb" placeholder="abandon|يعني تسيب حاجة خلاص ومترجعلهاش"></textarea>
-    <div class="acts"><button class="btn cyan" data-ob="expbulk">حفظ الشروح</button></div></div>
     <h3>الكلمات (${ws.length})</h3>
     <div class="wl">${ws.map(w=>`<div class="wi"><b class="en">${esc(w.en)}</b><small>(${esc(w.pos)}${w.lesson&&w.lesson!=='1'?' • د'+esc(w.lesson):''})</small><span class="a">${esc(w.ar)}</span><button class="ochip" data-ob="delw" data-i="${esc(w.id)}" style="margin-inline-start:6px">🗑️</button></div>`).join('')||'<p class="sub">مفيش كلمات</p>'}</div>`;
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
