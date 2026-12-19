@@ -652,6 +652,7 @@ const P=id=>S.p[id]||(S.p[id]={seen:0,ok:0,bad:0,s:0});
 const SRS=id=>{S.srs=S.srs||{};return S.srs[id]||(S.srs[id]={due:0,n:0,ivl:0})};
 const IVLS=[1,3,7,14,30,60];
 const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}
+  try{eloUpdate(W[id],ok)}catch(e){}
   const r=SRS(id),now=Date.now();
   if(ok){r.n=(r.n||0)+1;r.ivl=IVLS[Math.min(r.n-1,IVLS.length-1)];r.due=now+r.ivl*864e5}
   else{r.n=0;r.ivl=1;r.due=now+864e5}
@@ -661,6 +662,31 @@ const dueTxt=n=>n===1?'كلمة واحدة مستحقة للمراجعة':n===2?
 const dueWords=()=>{const t=Date.now();return W.filter(w=>{const r=S.srs&&S.srs[w.id];return r&&r.due&&r.due<=t})};
 const isHard=w=>{const p=S.p[w.id];return p&&p.bad>0&&p.s<3};
 const isMastered=w=>((S.p[w.id]&&S.p[w.id].s)||0)>=3;
+/* ---- صعوبة متكيفة (Elo): الكلمة والطالب لكل واحد رقم، والسؤال بيتختار على مسافة من هدف النجاح ---- */
+function wordDiff(w){
+  const len=String(w.en).replace(/[^a-zA-Z]/g,'').length;
+  let d=(len-4)/10;
+  if(w.pos==='adj')d+=.06;
+  if(w.pos==='adv')d+=.12;
+  if(String(w.en).indexOf('-')>=0)d+=.08;
+  if(String(w.ar||'').indexOf('/')>=0)d+=.05;
+  return Math.max(0,Math.min(1,d));
+}
+const eloD=w=>1000+Math.round(wordDiff(w)*800)+((S.wd&&S.wd[w.id])||0);
+const eloS=()=>1000+(S.elo||150);
+const eloP=w=>1/(1+Math.pow(10,(eloD(w)-eloS())/400));
+function targetP(){
+  const m=W.length?W.filter(isMastered).length/W.length:0;
+  return .65-.15*Math.min(1,m);
+}
+function eloUpdate(w,ok){
+  if(!w)return;
+  const p=eloP(w);
+  S.elo=Math.max(0,Math.min(600,(S.elo||150)+Math.round(26*((ok?1:0)-p))));
+  S.wd=S.wd||{};
+  const cur=(S.wd[w.id]!==undefined)?S.wd[w.id]:0;
+  S.wd[w.id]=Math.max(-220,Math.min(220,cur+Math.round(16*((ok?0:1)-0.5))));
+}
 const cfg={scope:'all',count:10,lesson:'',rule:''};
 let view='home',TM=null,TO=null,LAST=null;
 const stopT=()=>{clearInterval(TM);clearTimeout(TO);try{speechSynthesis.cancel()}catch(e){}};
@@ -688,7 +714,11 @@ function pool(){
   let a=W.filter(w=>cfg.scope==='all'||(cfg.scope==='hard'?isHard(w):w.pos===cfg.scope));
   if(cfg.lesson)a=a.filter(w=>(w.lesson||'1')===cfg.lesson);
   if(!a.length){toast('لا توجد كلمات صعبة بعد 👏 سنستخدم كل الكلمات');a=W}
-  a=shuffle(a);return cfg.count?a.slice(0,cfg.count):a}
+  const t=targetP();
+  const scored=a.map(w=>({w:w,d:Math.abs(eloP(w)-t)})).sort((x,y)=>x.d-y.d);
+  const keep=Math.max(cfg.count||10,Math.ceil(scored.length*0.6));
+  a=shuffle(scored.slice(0,keep).map(x=>x.w));
+  return cfg.count?a.slice(0,cfg.count):a}
 const LESSONS=()=>[...new Set(W.map(w=>w.lesson||'1'))].sort((x,y)=>(+x||0)-(+y||0)||String(x).localeCompare(String(y)));
 const TIERC=['#cd7f32','#c9ced8','#ffd60a','#8ef0ff','#a97bff','#ff5fb0','#8af2ff','#b6ff00'];
 function tierC(n){return TIERC[(n|0)-1]||'#ffd60a'}
@@ -833,6 +863,7 @@ function home(){stopT();view='home';header();
     ${LESSONS().map(l=>`<button class="chip ${cfg.lesson===l?'on':''}" data-act="lesson" data-v="${l}">درس ${l}</button>`).join('')}</div>`:''}
   <div class="row"><span class="lbl">عدد الكلمات في الجلسة:</span>
     ${chip('count',10,cfg.count,'10')}${chip('count',20,cfg.count,'20')}${chip('count',0,cfg.count,'الكل')}</div>
+  <p class="sub" style="text-align:center;margin:2px 0 10px">🎯 بنختار لك كلمات فرصة نجاحك فيها حوالي ${Math.round(targetP()*100)}٪</p>
   <div class="modes">
     <div class="mode m1" data-act="start" data-m="flash"><div class="ic">🃏</div><h3>بطاقات الحفظ</h3><p>اقلب البطاقة، اسمع النطق، وقل «عرفتها» أو «لسه».</p></div>
     <div class="mode m2" data-act="start" data-m="quiz"><div class="ic">⚡</div><h3>اختبار سريع</h3><p>اختيار من متعدد مع مؤقت وسلسلة نقاط: إنجليزي ↔ عربي ↔ استماع.</p></div>
