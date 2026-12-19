@@ -466,6 +466,7 @@ html[data-theme="light"] .themebtn .icsun{display:block}
 html[data-theme="light"] .themebtn .icmoon{display:none}
 </style>
 <style>
+.mdlcap{font-size:.78rem;opacity:.7;margin:10px 4px 2px;text-align:right}
 .mdl{position:relative;margin-top:8px;z-index:5}
 .mdl.open{z-index:80}
 .mdlbtn{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
@@ -1726,7 +1727,7 @@ async function grammarTab(code){
     <div class="acts"><button class="btn cyan" data-ob="bulkgram">استيراد</button></div></div>
     <div class="q onscr"><h3>🤖 توليد أسئلة بالذكاء الاصطناعي</h3>
     <p class="sub">بيشتغل من غير أي مفتاح، عن طريق Firebase AI Logic.</p>
-    <div class="acts"><button class="ochip" data-ob="aimodels">اعرض الموديلات المتاحة</button></div>
+    <div class="mdlcap">الموديل المستخدم - اضغط تغيّره</div>
     <div class="mdl" id="mdl">
       <button type="button" class="mdlbtn" data-ob="modeltoggle" aria-haspopup="listbox">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4l1.9 4.2 4.6.5-3.4 3.1 1 4.5-4.1-2.3-4.1 2.3 1-4.5-3.4-3.1 4.6-.5z"/></svg>
@@ -1747,9 +1748,25 @@ async function grammarTab(code){
     <h3>الأسئلة (${gs.length})</h3>
     <div class="wl">${gs.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.rule||'')}</small><b class="en" style="font-size:.85rem">${esc(g.q)}</b><button class="ochip" data-ob="delgram" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
     try{const gk=localStorage.getItem('vb_gkey');if(gk){const el=document.getElementById('aik');if(el)el.value=gk}
-      const gm=localStorage.getItem('vb_gmodel');const sel=document.getElementById('aim');
-      if(gm&&sel){sel.innerHTML='';const o=document.createElement('option');o.value=gm;o.textContent=gm;sel.appendChild(o);sel.value=gm}}catch(e){}
+      fillModels()}catch(e){}
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
+}
+function fillModels(){
+  if(!window.AIGEN||!AIGEN.models)return;
+  const sel=document.getElementById('aim'),menu=document.getElementById('mdlmenu');
+  if(!sel)return;
+  const cur=localStorage.getItem('vb_gmodel')||'auto';
+  sel.innerHTML='';if(menu)menu.innerHTML='';
+  AIGEN.models.forEach(function(id){
+    const o=document.createElement('option');o.value=id;o.textContent=AIGEN.label(id);sel.appendChild(o);
+    if(menu){
+      const d=document.createElement('div');d.className='mdlopt';d.setAttribute('data-ob','modelpick');d.setAttribute('data-i',id);
+      d.innerHTML='<span class="dot"></span><span><b>'+AIGEN.label(id)+'</b><small>'+(id==='auto'?'يجرب الموديلات ويستخدم أول واحد يرد':id)+'</small></span>';
+      menu.appendChild(d);
+    }
+  });
+  sel.value=AIGEN.models.indexOf(cur)>=0?cur:'auto';
+  syncMdl();
 }
 function syncMdl(){
   const sel=document.getElementById('aim'),nm=document.getElementById('mdlnm'),menu=document.getElementById('mdlmenu'),w=document.getElementById('mdl');
@@ -1904,23 +1921,10 @@ const OB={
   },
   aimodels:async()=>{
     const st=document.getElementById('aist');
-    st.textContent='بيحمّل...';
-    try{
-      await AIGEN.ready();
-      const sel=document.getElementById('aim');sel.innerHTML='';
-      const menu=document.getElementById('mdlmenu');if(menu)menu.innerHTML='';
-      AIGEN.models.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=AIGEN.label(id);sel.appendChild(o);
-        if(menu){const d=document.createElement('div');d.className='mdlopt';d.setAttribute('data-ob','modelpick');d.setAttribute('data-i',id);
-          d.innerHTML='<span class="dot"></span><span><b>'+AIGEN.label(id)+'</b><small>'+(id==='auto'?'يجرب الموديلات ويستخدم أول واحد يرد':id)+'</small></span>';
-          menu.appendChild(d)}});
-      const cur=localStorage.getItem('vb_gmodel')||'auto';
-      sel.value=AIGEN.models.indexOf(cur)>=0?cur:'auto';
-      localStorage.setItem('vb_gmodel',sel.value);
-      syncMdl();
-      st.textContent='تمام، الموديلات جاهزة. اختار واحد واضغط ولّد.';
-    }catch(e){st.textContent='خطأ: '+((e&&e.message)||e)}
+    try{fillModels();if(st)st.textContent='اختار الموديل من القايمة.'}catch(e){if(st)st.textContent='خطأ: '+((e&&e.message)||e)}
   },
-  modeltoggle:()=>{const w=document.getElementById('mdl'),m=document.getElementById('mdlmenu');if(!w||!m)return;m.hidden=!m.hidden;w.classList.toggle('open',!m.hidden)},
+  modeltoggle:()=>{const w=document.getElementById('mdl'),m=document.getElementById('mdlmenu');if(!w||!m)return;
+    if(m.hidden){fillModels();m.hidden=false;w.classList.add('open')}else{m.hidden=true;w.classList.remove('open')}},
   modelpick:b=>{const id=b.dataset.i;const sel=document.getElementById('aim');if(sel)sel.value=id;try{localStorage.setItem('vb_gmodel',id)}catch(e){}syncMdl()},
   aigen:async()=>{
     const st=document.getElementById('aist');
