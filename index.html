@@ -500,6 +500,8 @@ html[data-theme="light"] .mdlopt .dot{border-color:rgba(20,10,60,.35)}
 html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 </style>
 <style>
+.svgi{display:inline-flex;align-items:center;vertical-align:-.15em;margin-inline-end:.22em}
+.svgi svg{display:block}
 .tourwrap{position:fixed;inset:0;z-index:150;pointer-events:none}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
 .spot{position:fixed;z-index:2;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
@@ -691,6 +693,8 @@ const SVG_MUT='<svg viewBox="0 0 24 24" fill="none" stroke="#ff9ec4" stroke-widt
 function header(){const L=lvlOf(W.filter(isMastered).length);var el=document.getElementById('lvl');
   if(el)el.innerHTML='<span class="mdc">'+medal(L.cur.n)+'</span><b>'+L.cur.name+'</b><i>'+S.xp+' XP</i>';
   var mb=document.getElementById('mutebtn');if(mb)mb.innerHTML=S.mute?SVG_MUT:SVG_SND;try{document.body.classList.toggle('nogram',!GQ.length)}catch(e){}}
+const SVG_CHECK='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.1" stroke-width="2"/><path d="M7.7 12.4l2.8 2.8 5.8-6.1"/></svg>';
+const SVG_REPEAT='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 12A7.8 7.8 0 0 1 17.5 6.5l2.3 2.2"/><path d="M19.9 4.4v4.3h-4.3"/><path d="M19.8 12A7.8 7.8 0 0 1 6.5 17.5l-2.3-2.2"/><path d="M4.1 19.6v-4.3h4.3"/></svg>';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_teacher',n)}catch(e){}const w=document.getElementById('wish'),t=document.getElementById('tname'),rw=document.getElementById('wrow');if(w&&t&&rw){if(n){t.textContent=n;rw.hidden=false}else{rw.hidden=true}}}
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
@@ -751,6 +755,7 @@ function paintTour(s,el){
   }
   const r=el.getBoundingClientRect();
   placeTour(r);
+  [260,620,1050].forEach(function(ms){setTimeout(function(){try{if(TEL===el)placeTour(el.getBoundingClientRect())}catch(e){}},ms)});
   const tip=document.getElementById('tip');
   const vh=window.innerHeight;
   tip.style.opacity='0';
@@ -809,14 +814,13 @@ function home(){stopT();view='home';header();
   const chip=(act,v,cur,l)=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
   app.innerHTML=`
   <h1 class="hero">جاهز تحفظ <span>${W.length} كلمة</span> بقوة؟ 🚀</h1>
-  <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. كل كلمة تجاوبها صح 3 مرات متتالية تصير «متقنة» ✅</p>
-  <div class="row" style="justify-content:flex-end;margin-top:-6px"><button class="ochip" data-act="tour">؟ إزاي ألعب</button></div>
-  <div class="stats">
+  <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. كل كلمة تجاوبها صح 3 مرات متتالية تصير «متقنة» <span class="svgi" style="color:var(--lime)">${SVG_CHECK}</span></p>
+    <div class="stats">
     <div class="stat"><div class="ring" style="background:conic-gradient(var(--lime) ${pct*3.6}deg,rgba(var(--ringtrack),.12) 0)"><i>${pct}%</i></div><small>الإتقان (${m}/${W.length})</small></div>
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
-  ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const d=dueWords();return d.length?'<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem">🔁 مراجعة النهاردة</b><div class="sub" style="margin:4px 0 0">'+dueTxt(d.length)+'</div></div><button class="btn yellow sm" data-act="reviewdue">ابدأ</button></div>':''})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
+  ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const d=dueWords();return d.length?'<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem"><span class="svgi" style="color:var(--yellow)">${SVG_REPEAT}</span> مراجعة النهاردة</b><div class="sub" style="margin:4px 0 0">'+dueTxt(d.length)+'</div></div><button class="btn yellow sm" data-act="reviewdue">ابدأ</button></div>':''})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   <div class="row" id="scoperow"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -838,7 +842,17 @@ function home(){stopT();view='home';header();
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
   <div class="wl" id="wl"></div>`;
   wlist('');
-  setTimeout(function(){try{var k='vb_tour_'+(OL&&OL.code?OL.code:'');var force=/[?&]tour=1/.test(location.search);if(force||(OL&&OL.code&&!localStorage.getItem(k))){if(!document.getElementById('tourwrap'))tourOpen(k)}}catch(e){}},900)}
+  (function waitHome(n){
+    setTimeout(function(){
+      try{
+        var force=/[?&]tour=1/.test(location.search);
+        if(!force&&localStorage.getItem('vb_tour_done'))return;
+        if(!document.querySelector('.modes')){if(n<28)return waitHome(n+1);return}
+        if(document.getElementById('tourwrap'))return;
+        tourOpen('vb_tour_done');
+      }catch(e){}
+    },250);
+  })(0)}
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
