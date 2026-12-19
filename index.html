@@ -719,6 +719,7 @@ const TTOUR=[
 let CURTOUR=TOUR;try{window.__TTOUR=TTOUR}catch(e){}
 let TI=0,TOURKEY='vb_tour';
 function tourOpen(k,arr){TOURKEY=k||'vb_tour';CURTOUR=arr||TOUR;TI=0;
+  try{localStorage.setItem(TOURKEY,'1')}catch(e){}
   try{var mm=/[?&]step=(\d+)/.exec(location.search);if(mm)TI=Math.min(CURTOUR.length-1,+mm[1])}catch(e){}
   CURTOUR.forEach(function(t){try{var i=new Image();i.src=t.img||'tommy.png'}catch(e){}});
   tourRender()}
@@ -1772,10 +1773,10 @@ async function teacherInfo(){
 async function classView(code,name,tab){
   TC={code,name,tab:(tab||'words')};view='class';tab=tab||'words';loadTinfo(code);
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b data-ob="renclass" style="cursor:pointer" title="اضغط مرتين لتغيير اسم الفصل">${esc(name)}</b><button class="ochip" data-ob="rencls" data-c="${esc(code)}" data-n="${esc(name)}" title="تغيير اسم الفصل">✏️</button></div>
-  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button><button class="chip" data-ob="ttour">؟ دليل المعلم</button></div>
+  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
   tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):await resTab(code);
-  setTimeout(function(){try{var k='vb_ttour_'+code;var force=/[?&]ttour=1/.test(location.search);
+  setTimeout(function(){try{var k='vb_ttour_done';var force=/[?&]ttour=1/.test(location.search);
     if(force||!localStorage.getItem(k)){if(!document.getElementById('tourwrap'))tourOpen(k,TTOUR)}}catch(e){}},1500);
 }
 let LASTLESS=0,LASTLESSV='',LASTCLS=0;
@@ -2076,7 +2077,6 @@ const OA={
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
 };
 const OB={
-  ttour:()=>{tourOpen('vb_ttour_'+(TC&&TC.code?TC.code:''),TTOUR)},
   opencls:b=>classView(b.dataset.c,b.dataset.n,'words'),
   tab:b=>classView(TC.code,TC.name,b.dataset.t),
   tinfo:()=>teacherInfo(),
