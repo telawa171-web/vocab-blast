@@ -1863,7 +1863,7 @@ const OB={
     try{
       await AIGEN.ready();
       const sel=document.getElementById('aim');sel.innerHTML='';
-      AIGEN.models.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=id;sel.appendChild(o)});
+      AIGEN.models.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=AIGEN.label(id);sel.appendChild(o)});
       sel.value=localStorage.getItem('vb_gmodel')||AIGEN.models[0];
       localStorage.setItem('vb_gmodel',sel.value);
       st.textContent='تمام، الموديلات جاهزة. اختار واحد واضغط ولّد.';
@@ -1871,7 +1871,7 @@ const OB={
   },
   aigen:async()=>{
     const st=document.getElementById('aist');
-    const model=document.getElementById('aim').value||localStorage.getItem('vb_gmodel')||AIGEN.models[0];
+    const model=document.getElementById('aim').value||localStorage.getItem('vb_gmodel')||'auto';
     const rule=(document.getElementById('air').value||'').trim();
     const n=Math.max(1,Math.min(30,parseInt(document.getElementById('ain').value,10)||10));
     const lvl=document.getElementById('ail').value;
@@ -2060,13 +2060,31 @@ async function boot(){
   return {AI:AI,ai:ai};
 }
 window.AIGEN={
-  models:['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash-lite'],
+  models:['auto','gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash-lite'],
+  label:function(id){return id==='auto'?'تلقائي - يختار الأفضل لوحده':id},
   ready:function(){if(!P)P=boot();return P},
   gen:async function(prompt,model){
     const o=await window.AIGEN.ready();
-    const m=o.AI.getGenerativeModel(o.ai,{model:model||'gemini-3.5-flash-lite',generationConfig:{temperature:0.9,responseMimeType:'application/json'}});
-    const r=await m.generateContent(prompt);
-    return r.response.text();
+    const all=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash-lite'];
+    const auto=!model||model==='auto';
+    let order;
+    if(auto){
+      let best=null;try{best=localStorage.getItem('vb_gbest')}catch(e){}
+      order=best&&all.indexOf(best)>=0?[best].concat(all.filter(function(x){return x!==best})):all.slice();
+    }else{order=[model]}
+    let lastErr=null;
+    for(let i=0;i<order.length;i++){
+      const id=order[i];
+      try{
+        const m=o.AI.getGenerativeModel(o.ai,{model:id,generationConfig:{temperature:0.9,responseMimeType:'application/json'}});
+        const r=await m.generateContent(prompt);
+        const t=r.response.text();
+        if(!t)throw new Error('الرد فاضي');
+        if(auto){try{localStorage.setItem('vb_gbest',id)}catch(e){}}
+        return t;
+      }catch(e){lastErr=e}
+    }
+    throw lastErr||new Error('مفيش موديل رد');
   }
 };
 </script>
