@@ -1468,14 +1468,44 @@ function duelNew(){
   for(let i=0;i<4;i++)seed+=CH[Math.floor(Math.random()*CH.length)];
   DUEL={seed:seed,challenger:null};
   startQuiz(duelWords(seed));
+  duelFreeze();
 }
-function duelJoin(){
+async function duelFreeze(){
+  if(!DUEL||!Q||!Q.list)return;
+  try{
+    const f=await loadFB();await ensureAuth();
+    const cid=OL.classId||OL.code;
+    await f.db.collection('classes').doc(cid).collection('results').doc('duelq_'+DUEL.seed).set({
+      mode:'duelq',duel:DUEL.seed,ts:new Date(),
+      qs:Q.list.map(function(q){
+        const a=q.opts.findIndex(function(o){return o.id===q.w.id});
+        return {t:q.type,a:(a<0?0:a),o:q.opts.map(function(o){return {en:o.en,ar:o.ar,pos:o.pos||''}})};
+      })
+    },{merge:true});
+  }catch(e){}
+}
+function startFrozen(qs){
+  Q={list:qs.map(function(x){
+      const opts=(x.o||[]).map(function(o,i){return {id:'f'+i,en:o.en,ar:o.ar,pos:o.pos||''}});
+      const ai=(x.a>=0&&x.a<opts.length)?x.a:0;
+      return {w:opts[ai],type:x.t||'en2ar',opts:opts};
+    }),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
+  view='quiz';quizShow();if(DUEL)duelWatch();
+}
+async function duelJoin(){
   const el=document.getElementById('dcode');
   const v=((el&&el.value)||'').toUpperCase().replace(/\s/g,'');
   const m=/^([A-Z0-9]{4})-(\d{1,3})$/.exec(v);
   if(!m)return toast('الكود شكله مش صح — مثال: K7QP-84');
   DUEL={seed:m[1],challenger:+m[2]};
-  startQuiz(duelWords(m[1]));
+  let qs=null;
+  try{
+    const f=await loadFB();
+    const cid=OL.classId||OL.code;
+    const d=await f.db.collection('classes').doc(cid).collection('results').doc('duelq_'+m[1]).get();
+    if(d.exists){const x=d.data();if(x&&x.qs&&x.qs.length)qs=x.qs}
+  }catch(e){}
+  if(qs)startFrozen(qs);else startQuiz(duelWords(m[1]));
 }
 function duelHTML(score){
   if(!DUEL)return '';
@@ -2389,7 +2419,7 @@ async function resTab(code){
     const [rs,ss]=await Promise.all([
       f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(500).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
-    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'&&r.mode!=='session'&&r.mode!=='duel'),st={};
+    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'&&r.mode!=='session'&&r.mode!=='duel'&&r.mode!=='duelq'),st={};
     const ent=(key,name)=>st[key]||(st[key]={key,name,n:0,xp:0,c:0,t:0,last:null,miss:{}});
     ss.docs.forEach(d=>{const x=d.data();ent(x.code||d.id,x.name)});
     R.forEach(r=>{const s=ent(r.code||r.name,r.name);s.n++;s.xp+=r.score||0;s.c+=r.correct||0;s.t+=r.total||0;if(r.ts)s.last=r.ts;(r.missed||[]).forEach(m=>s.miss[m]=(s.miss[m]||0)+1)});
