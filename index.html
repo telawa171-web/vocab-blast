@@ -1311,6 +1311,7 @@ const CTX=[
 ];
 let MYCTX=[];
 let DUELBANK=[];
+const GEN={};
 function aiBusy(el,txt,sub){
   if(!el)return;
   el.innerHTML='<span class="aipill">'
@@ -2186,6 +2187,7 @@ async function duelTab(code){
   <div id="dust" class="sub" style="margin-top:8px"></div></div>
   <h3>الأسئلة (${bank.length})</h3>
   <div class="wl">${bank.slice(0,80).map(q=>`<div class="wi"><b class="en" style="font-size:.82rem">${esc(q.en||'')}</b><span class="a">${esc(q.ar||'')}</span></div>`).join('')||'<p class="sub">مفيش أسئلة لسه — اضغط تجديد الأسئلة</p>'}</div>`;
+  if(GEN.duel)aiBusy(document.getElementById('dust'),GEN.duel.txt,GEN.duel.sub);
 }
 
 async function ctxTab(code){
@@ -2224,6 +2226,7 @@ async function ctxTab(code){
   <div id="cxaist" class="sub" style="margin-top:8px"></div></div>
   <h3>الأسئلة (${items.length})</h3>
   <div class="wl">${items.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.w||'')}</small><b class="en" style="font-size:.82rem">${esc(String(g.s||'').slice(0,42))}</b><span class="a">${esc(g.syn||'')}</span><button class="ochip" data-ob="delctx" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
+  if(GEN.ctx)aiBusy(document.getElementById('cxaist'),GEN.ctx.txt,GEN.ctx.sub);
 }
 
 async function grammarTab(code){
@@ -2269,6 +2272,7 @@ async function grammarTab(code){
     <div class="wl">${gs.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.rule||'')}</small><b class="en" style="font-size:.85rem">${esc(g.q)}</b><button class="ochip" data-ob="delgram" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
     try{const gk=localStorage.getItem('vb_gkey');if(gk){const el=document.getElementById('aik');if(el)el.value=gk}
       fillModels()}catch(e){}
+    if(GEN.gram)aiBusy(document.getElementById('aist'),GEN.gram.txt,GEN.gram.sub);
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>'}
 }
 function fillModels(){
@@ -2481,7 +2485,8 @@ const OB={
     const file=inp&&inp.files&&inp.files[0];
     const btn=document.querySelector('[data-ob="aigenctx"]');
     if(btn)btn.disabled=true;
-    aiBusy(st);
+    GEN.ctx={txt:'جارٍ التوليد'};
+    aiBusy(st,GEN.ctx.txt);
     let p='You are an experienced Egyptian English teacher writing "Context Detective" questions for first-year secondary students (age 15).\n';
     p+='Each question: one short English sentence that contains a target word, then the target word itself, its correct meaning written in simple English, and two plausible but wrong English meanings.\n';
     if(rule)p+='Topic / unit: '+rule+'\n';
@@ -2492,12 +2497,12 @@ const OB={
     try{
       let parts=[p];
       if(file){
-        aiBusy(st,'جارٍ قراءة الملف');
+        GEN.ctx.txt='جارٍ قراءة الملف';aiBusy(st,GEN.ctx.txt);
         const ref=await CXREF(file);
         if(ref&&ref.inline)parts=[{inlineData:ref.inline},p];
         else if(ref&&ref.text)parts=[p+'\n\nReference material to take words and sentences from:\n'+ref.text.slice(0,60000)];
       }
-      aiBusy(st);
+      GEN.ctx.txt='جارٍ التوليد';aiBusy(st,GEN.ctx.txt);
       const txt=await AIGEN.genMulti(parts,'auto');
       if(!txt)throw new Error('الرد فاضي، جرّب تاني');
       let arr;try{arr=JSON.parse(txt)}catch(e){const mm=txt.match(/\[[\s\S]*\]/);if(!mm)throw new Error('مش قادر أقرأ رد الموديل');arr=JSON.parse(mm[0])}
@@ -2514,16 +2519,17 @@ const OB={
       list.forEach(function(q){batch.set(col.doc(),{k:'ctx',s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,n:k++})});
       await batch.commit();
       toast('تمت إضافة '+list.length+' سؤال ✅');
-      await ctxTab(TC.code);
-    }catch(e){st.textContent='خطأ: '+e.message}
-    finally{if(btn)btn.disabled=false}
+      if(TC.tab==='ctx')await ctxTab(TC.code);
+    }catch(e){const m=e.message||String(e);if(st)st.textContent='خطأ: '+m;toast('خطأ: '+m)}
+    finally{delete GEN.ctx;if(btn)btn.disabled=false}
   },
   duelgen:async()=>{
     const st=document.getElementById('dust');
     const notes=((document.getElementById('dunotes')||{}).value||'').trim();
     const btn=document.querySelector('[data-ob="duelgen"]');
     if(btn)btn.disabled=true;
-    aiBusy(st,'جارٍ التوليد');
+    GEN.duel={txt:'جارٍ التوليد'};
+    aiBusy(st,GEN.duel.txt);
     try{
       const f=await loadFB();
       const col=f.db.collection('classes').doc(TC.code).collection('grammar');
@@ -2531,7 +2537,8 @@ const OB={
       let aiCount=0;
       const TOTAL=100,PER=25,ROUNDS=4;
       for(let r=0;r<ROUNDS;r++){
-        aiBusy(st,'جارٍ التوليد',(r*PER)+' / '+TOTAL);
+        GEN.duel.sub=(r*PER)+' / '+TOTAL;
+        if(document.getElementById('dust'))aiBusy(st,GEN.duel.txt,GEN.duel.sub);
         let p='You are an experienced Egyptian English teacher preparing a 1v1 vocabulary challenge for first-year secondary students in Egypt (أولى ثانوي, curriculum «المعاصر»).\n';
         p+='Produce exactly '+PER+' English vocabulary items with their short Arabic meaning.\n';
         p+='Difficulty: mixed, starting easy and going harder.\n';
@@ -2564,9 +2571,9 @@ const OB={
       b2.set(col.doc(),{k:'duelmeta',notes:notes,n:0});
       await b2.commit();
       toast('تم تجديد '+list.length+' سؤال ✅'+(aiCount?' (منهم '+aiCount+' من Gemini)':''));
-      await duelTab(TC.code);
-    }catch(e){if(st)st.textContent='خطأ: '+(e.code||e.message||e)}
-    finally{if(btn)btn.disabled=false}
+      if(TC.tab==='duel')await duelTab(TC.code);
+    }catch(e){const m=e.code||e.message||String(e);if(st)st.textContent='خطأ: '+m;toast('خطأ: '+m)}
+    finally{delete GEN.duel;if(btn)btn.disabled=false}
   },
   addgram:async()=>{
     const rule=document.getElementById('gr').value.trim();
@@ -2603,7 +2610,8 @@ const OB={
     const notes=(document.getElementById('aix').value||'').trim();
     const gbtn=document.querySelector('[data-ob="aigen"]');
     if(gbtn)gbtn.disabled=true;
-    aiBusy(st);
+    GEN.gram={txt:'جارٍ التوليد'};
+    aiBusy(st,GEN.gram.txt);
     let p='You are an experienced Egyptian English teacher writing a multiple-choice test for first-year secondary students.\n';
     p+='Topic / grammar rule: '+(rule||'general English')+'\nDifficulty: '+lvl+'\nNumber of questions: '+n+'\n';
     if(notes)p+='Cover these words or points: '+notes+'\n';
@@ -2621,9 +2629,9 @@ const OB={
       if(!list.length)throw new Error('مفيش أسئلة صالحة');
       await addGram(list);
       toast('تمت إضافة '+list.length+' سؤال ✅');
-      await grammarTab(TC.code);
-    }catch(e){st.textContent='خطأ: '+e.message}
-    finally{if(gbtn)gbtn.disabled=false}
+      if(TC.tab==='grammar')await grammarTab(TC.code);
+    }catch(e){if(st)st.textContent='خطأ: '+e.message;toast('خطأ: '+e.message)}
+    finally{delete GEN.gram;if(gbtn)gbtn.disabled=false}
   },
   delgram:async b=>{
     if(!confirm('حذف السؤال؟'))return;
