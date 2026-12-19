@@ -505,7 +505,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
 .snt{font:700 1.25rem/1.6 system-ui,'Segoe UI',Tahoma,Arial,sans-serif;direction:ltr;text-align:left;background:rgba(0,0,0,.28);border:1px solid rgba(0,229,255,.35);border-radius:16px;padding:14px 16px;margin-top:10px}
 .reshero{display:flex;justify-content:center;margin:-4px 0 6px}.reshero img{height:112px;width:auto;filter:drop-shadow(0 10px 22px rgba(0,229,255,.3))}
-.tip .tommy{position:absolute;right:10px;bottom:100%;height:104px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
+.tip .tommy{position:absolute;right:10px;bottom:100%;height:132px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
 .tip.flip .tommy{bottom:auto;top:100%;margin-bottom:0;margin-top:-12px}
 .tipin{flex:1;min-width:0;text-align:right}
 .tipstep{font-size:.72rem;opacity:.6;margin-bottom:2px;direction:ltr;text-align:right}
@@ -693,9 +693,9 @@ function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-
 /* ============ الصفحة الرئيسية ============ */
 const TOUR=[
  {sel:'.stats',img:'tommy.png',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
- {sel:'.modes',img:'tommy-curious.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
- {sel:'#scoperow',img:'tommy-excited.png',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
- {sel:'.wl',img:'tommy-happy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
+ {sel:'.modes',img:'tommy.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
+ {sel:'#scoperow',img:'tommy.png',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
+ {sel:'.wl',img:'tommy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
 let TI=0,TOURKEY='vb_tour';
 function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;
@@ -745,7 +745,7 @@ function paintTour(s,el){
       '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
       '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
       '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
-    const th=tip.offsetHeight||190,IMGH=96;
+    const th=tip.offsetHeight||190,IMGH=122;
     let top,flip=false;
     if(r.bottom+14+IMGH+th<vh-10)top=r.bottom+14+IMGH;
     else if(r.top-14-th>10){top=r.top-14-th;flip=true}
@@ -825,7 +825,7 @@ function finish(o){stopT();const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=l
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
-  const himg=acc>=90?'tommy-laugh.png':acc>=70?'tommy-excited.png':acc>=50?'tommy-happy.png':'tommy-thoughtful.png';
+  const himg='tommy.png';
   app.innerHTML=`<div class="res q"><div class="reshero"><img src="${himg}" alt=""></div><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
