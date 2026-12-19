@@ -504,6 +504,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
 .tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
 .tip .tommy{position:absolute;right:10px;bottom:100%;height:104px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
+.tip.flip .tommy{bottom:auto;top:100%;margin-bottom:0;margin-top:-12px}
 .tipin{flex:1;min-width:0;text-align:right}
 .tipstep{font-size:.72rem;opacity:.6;margin-bottom:2px;direction:ltr;text-align:right}
 .tiph{font-weight:800;font-size:1.05rem;margin-bottom:4px}
@@ -740,11 +741,12 @@ function paintTour(s,el){
       '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
       '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
       '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
-    const th=tip.offsetHeight||190;
-    let top;
-    if(r.bottom+14+th<vh-10)top=r.bottom+14;
-    else if(r.top-14-th>10)top=r.top-14-th;
+    const th=tip.offsetHeight||190,IMGH=96;
+    let top,flip=false;
+    if(r.bottom+14+IMGH+th<vh-10)top=r.bottom+14+IMGH;
+    else if(r.top-14-th>10){top=r.top-14-th;flip=true}
     else top=Math.max(10,vh-th-10);
+    tip.classList.toggle('flip',flip);
     tip.style.top=top+'px';
     tip.style.opacity='1';
   },170);
