@@ -1292,6 +1292,7 @@ const CTX=[
  {w:'seeker',s:'A job seeker is someone who is looking for work and sending his CV to companies.',syn:'a person looking for work',bad:['a person who hires','a person who trains'],clue:'looking for work and sending his CV',why:'بيبعت السي في ويدور على شغل = باحث عن عمل.'},
  {w:'cancel',s:'They had to cancel the match because of the heavy rain, so it will not be played.',syn:'call off',bad:['start again','win'],clue:'so it will not be played',why:'الماتش مش هيتلعب = اتلغى.'}
 ];
+let MYCTX=[];
 const Cx={list:[],i:0,score:0,ok:0,missed:[],step:0};
 function ctxRange(it){
   const at=it.s.indexOf(it.clue); if(at<0)return[0,0];
@@ -1300,7 +1301,7 @@ function ctxRange(it){
   const n=it.clue.trim().split(/\s+/).length;
   return [start,start+n-1];
 }
-function startCtx(){const all=shuffle(CTX.slice(0));Cx.list=all.slice(0,Math.min(all.length,6));
+function startCtx(){const all=shuffle(CTX.concat(MYCTX||[]));Cx.list=all.slice(0,Math.min(all.length,6));
   Cx.i=0;Cx.score=0;Cx.ok=0;Cx.missed=[];view='ctx';ctxShow()}
 function ctxShow(){
   const it=Cx.list[Cx.i];
@@ -1323,7 +1324,8 @@ function ctxOpt(b){
   const wid=(W.filter(function(x){return x.en===it.w})[0]||{}).id;
   if(good){Cx.score+=10;Cx.ok++;sOK();if(wid!=null)rec(wid,true);
     document.getElementById('cxm').innerHTML='<span style="color:var(--lime)">صح! +10</span><div class="sub" style="margin-top:6px">دلوقتي دوس على الجزء اللي في الجملة اللي عرّفك المعنى.</div>';
-    setTimeout(ctxCluePhase,700);
+    if(it.clue)setTimeout(ctxCluePhase,700);
+    else setTimeout(function(){Cx.i++;ctxShow()},1400);
   }else{
     Cx.missed.push({en:it.w,ar:it.why});sBAD();if(wid!=null)rec(wid,false);
     document.getElementById('cxm').innerHTML='<span style="color:var(--pink)">أقرب معنى هو: <b>'+esc(it.syn)+'</b></span><div class="sub" style="margin-top:6px">'+esc(it.why)+'</div>';
@@ -1949,9 +1951,10 @@ async function teacherInfo(){
 async function classView(code,name,tab){
   TC={code,name,tab:(tab||'words')};view='class';tab=tab||'words';loadTinfo(code);
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b data-ob="renclass" style="cursor:pointer" title="اضغط مرتين لتغيير اسم الفصل">${esc(name)}</b><button class="ochip" data-ob="rencls" data-c="${esc(code)}" data-n="${esc(name)}" title="تغيير اسم الفصل">✏️</button></div>
-  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
+  <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button>
+<button class="chip ${tab==='ctx'?'on':''}" data-ob="tab" data-t="ctx">🕵️ محقق السياق</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
-  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):await resTab(code);
+  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):tab==='ctx'?await ctxTab(code):await resTab(code);
   setTimeout(function(){try{var k='vb_ttour_done';var force=/[?&]ttour=1/.test(location.search);
     if(force||!localStorage.getItem(k)){if(!document.getElementById('tourwrap'))tourOpen(k,TTOUR)}}catch(e){}},1500);
 }
@@ -2129,6 +2132,34 @@ async function deleteClass(code,name){
   }catch(e){}
   await base.delete();
 }
+
+/* ---- لوحة المعلم: محقق السياق ---- */
+async function ctxTab(code){
+  let items=[];
+  try{
+    const f=await loadFB();
+    const s=await f.db.collection('classes').doc(code).collection('ctx').orderBy('n').get();
+    items=s.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>';return}
+  document.getElementById('tb').innerHTML=`
+  <div class="q onscr"><h3>➕ سؤال محقق السياق</h3>
+  <p class="sub">اكتب الجملة والكلمة المطلوبة والاختيارات. «الجزء اللي عرّفك» لازم يكون موجود في الجملة حرفيًا، وهو اللي الطالب هيدوس عليه.</p>
+  <textarea class="oinp" id="cxs" placeholder="الجملة بالإنجليزي" dir="ltr" style="text-align:left;min-height:70px"></textarea>
+  <input class="oinp" id="cxw" placeholder="الكلمة المطلوبة (زي ما هي في الجملة)" dir="ltr" style="text-align:left">
+  <input class="oinp" id="cxsyn" placeholder="المعنى الصح بالإنجليزي" dir="ltr" style="text-align:left">
+  <input class="oinp" id="cxb1" placeholder="اختيار غلط 1" dir="ltr" style="text-align:left">
+  <input class="oinp" id="cxb2" placeholder="اختيار غلط 2" dir="ltr" style="text-align:left">
+  <input class="oinp" id="cxcl" placeholder="الجزء اللي عرّفك (من الجملة)" dir="ltr" style="text-align:left">
+  <input class="oinp" id="cxwhy" placeholder="ليه الجزء ده هو اللي يوضّح المعنى (بالعربي)">
+  <div class="acts"><button class="btn" data-ob="addctx">إضافة</button></div>
+  <div id="cxst" class="sub" style="margin-top:8px"></div></div>
+  <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: الجملة|الكلمة|المعنى الصح|غلط1|غلط2|الجزء اللي عرّفك|الشرح</p>
+  <textarea class="oinp" id="cxb" dir="ltr" style="text-align:left;min-height:80px" placeholder="The exam was tough: only three passed.|tough|very difficult|very easy|very short|only three passed|٣ من ٤٠ بس نجحوا"></textarea>
+  <div class="acts"><button class="btn cyan" data-ob="bulkctx">استيراد</button></div></div>
+  <h3>الأسئلة (${items.length})</h3>
+  <div class="wl">${items.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.w||'')}</small><b class="en" style="font-size:.82rem">${esc(String(g.s||'').slice(0,42))}</b><span class="a">${esc(g.syn||'')}</span><button class="ochip" data-ob="delctx" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
+}
+
 async function grammarTab(code){
   try{
     const f=await loadFB();
@@ -2323,6 +2354,47 @@ const OB={
     const out=await addStudents(items);
     await studentsTab(TC.code);toast('تم توليد '+out.length+' كود ✅');
   },
+  addctx:async()=>{
+    const g=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+    const s=g('cxs'),w=g('cxw'),syn=g('cxsyn'),b1=g('cxb1'),b2=g('cxb2'),cl=g('cxcl'),why=g('cxwhy');
+    const st=document.getElementById('cxst');
+    if(!s||!w||!syn||!b1||!b2){if(st)st.innerHTML='<span style="color:var(--pink)">لازم الجملة والكلمة والمعنى واختيارين غلط</span>';return}
+    if(s.indexOf(w)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الكلمة «'+esc(w)+'» مش موجودة في الجملة زي ما كتبتها</span>';return}
+    if(cl&&s.indexOf(cl)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الجزء اللي عرّفك لازم يكون منقول من الجملة حرفيًا</span>';return}
+    try{
+      const f=await loadFB();
+      const col=f.db.collection('classes').doc(TC.code).collection('ctx');
+      const cur=await col.orderBy('n','desc').limit(1).get();
+      const n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+      await col.add({s,w,syn,bad1:b1,bad2:b2,clue:cl,why, n:n, ts:Date.now()});
+      toast('تمت الإضافة ✅');await ctxTab(TC.code);
+    }catch(e){if(st)st.innerHTML='<span style="color:var(--pink)">تعذر الحفظ: '+esc(e.code||e.message||e)+'</span>'}
+  },
+  bulkctx:async()=>{
+    const list=[];
+    const raw=(document.getElementById('cxb')||{}).value||'';
+    raw.split('\n').forEach(l=>{
+      const p=l.split('|').map(x=>x&&x.trim());
+      if(p.length>=5&&p[0]&&p[1]&&p[2]&&p[3]&&p[4]&&p[0].indexOf(p[1])>=0){
+        list.push({s:p[0],w:p[1],syn:p[2],bad1:p[3],bad2:p[4],clue:p[5]||'',why:p[6]||''});
+      }
+    });
+    if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: الجملة|الكلمة|المعنى الصح|غلط1|غلط2|الجزء اللي عرّفك|الشرح');
+    try{
+      const f=await loadFB();
+      const col=f.db.collection('classes').doc(TC.code).collection('ctx');
+      const cur=await col.orderBy('n','desc').limit(1).get();
+      let n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+      const batch=f.db.batch();
+      list.forEach(function(q){batch.set(col.doc(),{s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,clue:q.clue,why:q.why,n:n++,ts:Date.now()})});
+      await batch.commit();
+      toast('تمت إضافة '+list.length+' سؤال ✅');await ctxTab(TC.code);
+    }catch(e){note('تعذر الحفظ: '+(e.code||e.message||e))}
+  },
+  delctx:async b=>{
+    if(!confirm('حذف السؤال؟'))return;
+    try{const f=await loadFB();await f.db.collection('classes').doc(TC.code).collection('ctx').doc(b.dataset.i).delete();await ctxTab(TC.code)}catch(e){note('تعذر الحذف: '+(e.code||e.message||e))}
+  },
   addgram:async()=>{
     const rule=document.getElementById('gr').value.trim();
     const q=document.getElementById('gq').value.trim();
@@ -2478,6 +2550,12 @@ async function loadWords(code){
       const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
       localStorage.setItem('vb_g_'+code,JSON.stringify(gq));setGram(gq);
     }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
+    try{
+      const c=await f.db.collection('classes').doc(code).collection('ctx').orderBy('n').get();
+      const cq=c.docs.map(x=>x.data()).filter(y=>y&&y.s&&y.w&&y.syn)
+        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean),clue:y.clue||'',why:y.why||''}));
+      localStorage.setItem('vb_c_'+code,JSON.stringify(cq));MYCTX=cq;
+    }catch(e){const c=localStorage.getItem('vb_c_'+code);MYCTX=c?JSON.parse(c):[]}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
 
