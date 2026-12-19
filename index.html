@@ -723,11 +723,8 @@ function paintTour(s,el){
     '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
     '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
     '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
-  const vw=window.innerWidth, vh=window.innerHeight;
-  tip.style.left='0px';
-  const realW=tip.offsetWidth||Math.min(340,vw-24);
-  const left=Math.max(10,Math.min(r.left+r.width/2-realW/2, vw-realW-10));
-  tip.style.left=left+'px';
+  const vh=window.innerHeight;
+  tip.style.left='50%';tip.style.transform='translateX(-50%)';
   const th=tip.offsetHeight||190;
   let top;
   if(r.bottom+14+th<vh-10)top=r.bottom+14;
