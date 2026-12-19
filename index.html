@@ -466,7 +466,8 @@ html[data-theme="light"] .themebtn .icsun{display:block}
 html[data-theme="light"] .themebtn .icmoon{display:none}
 </style>
 <style>
-.mdl{position:relative;margin-top:8px}
+.mdl{position:relative;margin-top:8px;z-index:5}
+.mdl.open{z-index:80}
 .mdlbtn{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:inherit;font:inherit;
   cursor:pointer;transition:border-color .2s,background .2s}
@@ -477,7 +478,7 @@ html[data-theme="light"] .themebtn .icmoon{display:none}
 .mdlbtn .chev{width:16px;height:16px;opacity:.7;transition:transform .22s}
 .mdl.open .chev{transform:rotate(180deg)}
 .mdlmenu{position:absolute;z-index:60;top:calc(100% + 8px);right:0;left:0;padding:6px;
-  border-radius:16px;background:rgba(16,10,40,.97);border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;background:#15102e;border:1px solid rgba(255,255,255,.18);
   box-shadow:0 18px 44px rgba(0,0,0,.55);backdrop-filter:blur(18px);max-height:260px;overflow:auto}
 .mdlopt{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:12px;cursor:pointer;transition:background .15s}
 .mdlopt:hover{background:rgba(255,255,255,.08)}
@@ -487,7 +488,7 @@ html[data-theme="light"] .themebtn .icmoon{display:none}
 .mdlopt b{display:block;font-size:.93rem}
 .mdlopt small{display:block;font-size:.74rem;opacity:.6;direction:ltr;text-align:right}
 html[data-theme="light"] .mdlbtn{background:rgba(255,255,255,.8);border-color:rgba(20,10,60,.16);color:#1a1030}
-html[data-theme="light"] .mdlmenu{background:rgba(255,255,255,.98);border-color:rgba(20,10,60,.14);box-shadow:0 18px 44px rgba(20,10,60,.18)}
+html[data-theme="light"] .mdlmenu{background:#ffffff;border-color:rgba(20,10,60,.14);box-shadow:0 18px 44px rgba(20,10,60,.18)}
 html[data-theme="light"] .mdlopt:hover{background:rgba(20,10,60,.05)}
 html[data-theme="light"] .mdlopt.sel{background:linear-gradient(135deg,rgba(0,180,220,.14),rgba(120,70,220,.14));border-color:rgba(0,150,200,.4)}
 html[data-theme="light"] .mdlopt .dot{border-color:rgba(20,10,60,.35)}
