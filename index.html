@@ -698,7 +698,8 @@ const TOUR=[
  {h:'يلا نبدأ!',b:'اختار وضع وابدأ أول جولة. أنا معاك.'}
 ];
 let TI=0;
-function tourOpen(){TI=0;renderTour()}
+let TOURKEY='vb_tour';
+function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;renderTour()}
 function renderTour(){
   const s=TOUR[TI];
   const w=document.createElement('div');w.className='tourwrap';w.id='tourwrap';
@@ -714,7 +715,7 @@ document.addEventListener('click',function(e){
   const b=e.target.closest('[data-tour]');if(!b)return;
   const a=b.dataset.tour;
   if(a==='skip'||(a==='next'&&TI>=TOUR.length-1)){
-    try{localStorage.setItem('vb_tour','1')}catch(err){}
+    try{localStorage.setItem(TOURKEY||'vb_tour','1')}catch(err){}
     const w=document.getElementById('tourwrap');if(w)w.remove();
     return;
   }
@@ -754,7 +755,7 @@ function home(){stopT();view='home';header();
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
   <div class="wl" id="wl"></div>`;
   wlist('');
-  setTimeout(function(){try{if(!localStorage.getItem('vb_tour')&&!document.getElementById('tourwrap'))tourOpen()}catch(e){}},900)}
+  setTimeout(function(){try{var k='vb_tour_'+(OL&&OL.code?OL.code:'');if(OL&&OL.code&&!localStorage.getItem(k)&&!document.getElementById('tourwrap'))tourOpen(k)}catch(e){}},900)}
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
@@ -1038,7 +1039,7 @@ function gramAns(i){
 /* ============ الأحداث ============ */
 const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram};
 const actions={
-  tour:()=>tourOpen(),
+  tour:()=>tourOpen('vb_tour_'+(OL&&OL.code?OL.code:'')),
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();starters[t.dataset.m]()},
