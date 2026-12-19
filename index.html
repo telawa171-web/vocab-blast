@@ -498,8 +498,8 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 <style>
 .tourwrap{position:fixed;inset:0;z-index:150;pointer-events:none}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
-.spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .32s,top .32s,width .32s,height .32s;pointer-events:none}
-.tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto}
+.spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
 .tip .tommy{position:absolute;right:10px;bottom:100%;height:104px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
 .tipin{flex:1;min-width:0;text-align:right}
 .tipstep{font-size:.72rem;opacity:.6;margin-bottom:2px}
@@ -692,7 +692,9 @@ const TOUR=[
  {sel:'.wl',img:'tommy-happy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
 let TI=0,TOURKEY='vb_tour';
-function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;tourRender()}
+function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;
+  TOUR.forEach(function(t){try{var i=new Image();i.src=t.img||'tommy.png'}catch(e){}});
+  tourRender()}
 function tourEnd(){
   try{localStorage.setItem(TOURKEY||'vb_tour','1')}catch(e){}
   const w=document.getElementById('tourwrap');if(w)w.remove();
@@ -703,8 +705,15 @@ function tourRender(){
   let el=null;
   try{el=document.querySelector(s.sel)}catch(e){}
   if(!el){TI++;return tourRender()}
-  try{el.scrollIntoView({block:'center'})}catch(e){}
-  setTimeout(function(){paintTour(s,el)},60);
+  try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){try{el.scrollIntoView()}catch(e2){}}
+  let t=0,last=window.scrollY,still=0;
+  (function wait(){
+    const y=window.scrollY;
+    if(Math.abs(y-last)<1)still++;else still=0;
+    last=y;t+=50;
+    if(still>=2||t>600)return paintTour(s,el);
+    setTimeout(wait,50);
+  })();
 }
 function paintTour(s,el){
   let w=document.getElementById('tourwrap');
@@ -718,21 +727,29 @@ function paintTour(s,el){
   spot.style.left=(r.left-6)+'px';spot.style.top=(r.top-6)+'px';
   spot.style.width=(r.width+12)+'px';spot.style.height=(r.height+12)+'px';
   const tip=document.getElementById('tip');
-  tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png')+'" alt="">'+
-    '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+TOUR.length+'</div>'+
-    '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
-    '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
-    '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
   const vh=window.innerHeight;
   tip.style.left='50%';tip.style.transform='translateX(-50%)';
-  const th=tip.offsetHeight||190;
-  let top;
-  if(r.bottom+14+th<vh-10)top=r.bottom+14;
-  else if(r.top-14-th>10)top=r.top-14-th;
-  else top=Math.max(10,vh-th-10);
-  tip.style.top=top+'px';
+  tip.style.opacity='0';
+  setTimeout(function(){
+    tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png')+'" alt="">'+
+      '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+TOUR.length+'</div>'+
+      '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
+      '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
+      '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
+    const th=tip.offsetHeight||190;
+    let top;
+    if(r.bottom+14+th<vh-10)top=r.bottom+14;
+    else if(r.top-14-th>10)top=r.top-14-th;
+    else top=Math.max(10,vh-th-10);
+    tip.style.top=top+'px';
+    tip.style.opacity='1';
+  },170);
 }
 document.addEventListener('click',function(e){
+  if(e.target.closest('.tourblock')&&!e.target.closest('.tip')){
+    e.preventDefault();e.stopPropagation();
+    TI++;if(TI>=TOUR.length)return tourEnd();return tourRender();
+  }
   const b=e.target.closest('[data-tour]');if(!b)return;
   e.preventDefault();e.stopPropagation();
   if(b.dataset.tour==='skip')return tourEnd();
