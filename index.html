@@ -495,6 +495,22 @@ html[data-theme="light"] .mdlopt.sel{background:linear-gradient(135deg,rgba(0,18
 html[data-theme="light"] .mdlopt .dot{border-color:rgba(20,10,60,.35)}
 html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 </style>
+.tourwrap{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(4,2,18,.74);backdrop-filter:blur(6px)}
+.tourcard{width:100%;max-width:440px;background:#15102e;border:1px solid rgba(0,229,255,.35);border-radius:24px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.tommy{width:96px;height:96px;display:block;margin:-60px auto 6px;filter:drop-shadow(0 10px 22px rgba(0,229,255,.35))}
+.tourname{text-align:center;font-weight:800;color:#00e5ff;font-size:.95rem;margin-bottom:6px}
+.tourtitle{text-align:center;font-weight:800;font-size:1.18rem;margin-bottom:8px}
+.tourbody{text-align:center;font-size:1rem;line-height:1.9;opacity:.92}
+.tourdots{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
+.tourdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
+.tourdots i.on{background:#5dffb0;box-shadow:0 0 10px rgba(93,255,176,.8)}
+.touracts{display:flex;gap:10px}
+.touracts .btn{flex:1}
+.touracts .skip{flex:0 0 auto;opacity:.75}
+html[data-theme="light"] .tourcard{background:#fff;border-color:rgba(0,150,200,.35)}
+html[data-theme="light"] .tourname{color:#0090b8}
+html[data-theme="light"] .tourdots i{background:rgba(20,10,60,.18)}
+</style>
 </head>
 <body>
 <div class="bg"></div>
@@ -671,12 +687,46 @@ function setWish(n){n=(n||'').trim();window.TW=n;try{localStorage.setItem('vb_te
 function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:${n?i/n*100:0}%"></i></div><b>${Math.min(i+1,n)}/${n}</b></div>`}
 
 /* ============ الصفحة الرئيسية ============ */
+const TOMMY=`<svg class="tommy" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd60a"/><stop offset="1" stop-color="#ffb703"/></linearGradient></defs><circle cx="60" cy="60" r="57" fill="rgba(0,229,255,.10)" stroke="rgba(0,229,255,.35)" stroke-width="2"/><path d="M22 110c4-16 18-27 38-27s34 11 38 27z" fill="url(#tg)"/><path d="M40 86c6-6 34-6 40 0-6 8-34 8-40 0z" fill="#ffb703"/><path d="M46 86l-6 24h10l6-22z" fill="#2f7d3a"/><rect x="52" y="72" width="16" height="14" rx="7" fill="#e0a97e"/><circle cx="34" cy="54" r="5" fill="#e0a97e"/><circle cx="86" cy="54" r="5" fill="#e0a97e"/><ellipse cx="60" cy="52" rx="26" ry="27" fill="#f2c9a0"/><path d="M32 46c2-16 14-24 28-24s26 8 28 24c-4-4-8-6-12-6-2-4-6-6-10-4-4-3-9-2-12 1-5-1-9 1-11 4-4 0-8 2-11 5z" fill="#6b4a2f"/><ellipse cx="49" cy="52" rx="5.4" ry="6.2" fill="#fff"/><ellipse cx="71" cy="52" rx="5.4" ry="6.2" fill="#fff"/><circle cx="49.6" cy="52.4" r="3" fill="#1b6fd6"/><circle cx="71.6" cy="52.4" r="3" fill="#1b6fd6"/><circle cx="50.7" cy="51.2" r="1.1" fill="#fff"/><circle cx="72.7" cy="51.2" r="1.1" fill="#fff"/><path d="M43 43c3-2 8-2 11 0" stroke="#6b4a2f" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M66 43c3-2 8-2 11 0" stroke="#6b4a2f" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M50 64c4 5 16 5 20 0" stroke="#a8452f" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="42" cy="61" r="4" fill="#ff8fa3" opacity=".35"/><circle cx="78" cy="61" r="4" fill="#ff8fa3" opacity=".35"/></svg>`;
+const TOUR=[
+ {h:'أهلاً بيك يا بطل!',b:'أنا تومي. هوريك في دقيقة واحدة إزاي تلعب وتكسب أعلى رتبة.'},
+ {h:'أرقامك فوق',b:'نسبة إتقانك، ونقاطك XP، وأطول سلسلة إجابات صح. كل ما تذاكر الأرقام تطلع لوحدها.'},
+ {h:'اختار وضع',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع صوتي، لعبة التوصيل، حروف الجر، وقواعد. ابدأ بأي واحد.'},
+ {h:'إمتى الكلمة تبقى متقنة؟',b:'جاوبها صح 3 مرات متتالية تتحول متقنة وتطلع مستوى أعلى.'},
+ {h:'مراجعة النهاردة',b:'كل يوم هتلاقي كلمات محتاجة تثبيت. راجعها الأول قبل ما تبدأ حاجة جديدة.'},
+ {h:'يلا نبدأ!',b:'اختار وضع وابدأ أول جولة. أنا معاك.'}
+];
+let TI=0;
+function tourOpen(){TI=0;renderTour()}
+function renderTour(){
+  const s=TOUR[TI];
+  const w=document.createElement('div');w.className='tourwrap';w.id='tourwrap';
+  w.innerHTML='<div class="tourcard">'+TOMMY+
+   '<div class="tourname">تومي</div><div class="tourtitle">'+s.h+'</div><div class="tourbody">'+s.b+'</div>'+
+   '<div class="tourdots">'+TOUR.map(function(_,i){return '<i class="'+(i===TI?'on':'')+'"></i>'}).join('')+'</div>'+
+   '<div class="touracts">'+(TI<TOUR.length-1?'<button class="btn ghost skip" data-tour="skip">تخطي</button>':'')+
+   '<button class="btn" data-tour="next">'+(TI<TOUR.length-1?'التالي':'ابدأ')+'</button></div></div>';
+  const old=document.getElementById('tourwrap');if(old)old.remove();
+  document.body.appendChild(w);
+}
+document.addEventListener('click',function(e){
+  const b=e.target.closest('[data-tour]');if(!b)return;
+  const a=b.dataset.tour;
+  if(a==='skip'||(a==='next'&&TI>=TOUR.length-1)){
+    try{localStorage.setItem('vb_tour','1')}catch(err){}
+    const w=document.getElementById('tourwrap');if(w)w.remove();
+    return;
+  }
+  TI++;renderTour();
+});
+
 function home(){stopT();view='home';header();
   const m=W.filter(isMastered).length,pct=Math.round(m/W.length*100);
   const chip=(act,v,cur,l)=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
   app.innerHTML=`
   <h1 class="hero">جاهز تحفظ <span>${W.length} كلمة</span> بقوة؟ 🚀</h1>
   <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. كل كلمة تجاوبها صح 3 مرات متتالية تصير «متقنة» ✅</p>
+  <div class="row" style="justify-content:flex-end;margin-top:-6px"><button class="ochip" data-act="tour">؟ إزاي ألعب</button></div>
   <div class="stats">
     <div class="stat"><div class="ring" style="background:conic-gradient(var(--lime) ${pct*3.6}deg,rgba(var(--ringtrack),.12) 0)"><i>${pct}%</i></div><small>الإتقان (${m}/${W.length})</small></div>
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
@@ -702,7 +752,8 @@ function home(){stopT();view='home';header();
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
   <div class="wl" id="wl"></div>`;
-  wlist('')}
+  wlist('');
+  setTimeout(function(){try{if(!localStorage.getItem('vb_tour')&&!document.getElementById('tourwrap'))tourOpen()}catch(e){}},900)}
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
@@ -986,6 +1037,7 @@ function gramAns(i){
 /* ============ الأحداث ============ */
 const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram};
 const actions={
+  tour:()=>tourOpen(),
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();starters[t.dataset.m]()},
