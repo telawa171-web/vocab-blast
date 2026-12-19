@@ -2138,8 +2138,8 @@ async function ctxTab(code){
   let items=[];
   try{
     const f=await loadFB();
-    const s=await f.db.collection('classes').doc(code).collection('ctx').orderBy('n').get();
-    items=s.docs.map(d=>({id:d.id,...d.data()}));
+    const d=await f.db.collection('classes').doc(code).get();
+    items=((d.data()||{}).ctxq)||[];
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>';return}
   document.getElementById('tb').innerHTML=`
   <div class="q onscr"><h3>➕ سؤال محقق السياق</h3>
@@ -2360,10 +2360,11 @@ const OB={
     if(s.indexOf(w)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الكلمة «'+esc(w)+'» مش موجودة في الجملة زي ما كتبتها</span>';return}
     try{
       const f=await loadFB();
-      const col=f.db.collection('classes').doc(TC.code).collection('ctx');
-      const cur=await col.orderBy('n','desc').limit(1).get();
-      const n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
-      await col.add({s,w,syn,bad1:b1,bad2:b2,clue:'',why:'',n:n,ts:Date.now()});
+      const ref=f.db.collection('classes').doc(TC.code);
+      const cur=await ref.get();
+      const arr=(((cur.data()||{}).ctxq)||[]).slice();
+      arr.push({id:'q'+Date.now()+Math.floor(Math.random()*999),s:s,w:w,syn:syn,bad1:b1,bad2:b2,ts:Date.now()});
+      await ref.update({ctxq:arr});
       toast('تمت الإضافة ✅');await ctxTab(TC.code);
     }catch(e){if(st)st.innerHTML='<span style="color:var(--pink)">تعذر الحفظ: '+esc(e.code||e.message||e)+'</span>'}
   },
@@ -2379,18 +2380,22 @@ const OB={
     if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: الجملة|الكلمة|المعنى الصح|غلط1|غلط2|الجزء اللي عرّفك|الشرح');
     try{
       const f=await loadFB();
-      const col=f.db.collection('classes').doc(TC.code).collection('ctx');
-      const cur=await col.orderBy('n','desc').limit(1).get();
-      let n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
-      const batch=f.db.batch();
-      list.forEach(function(q){batch.set(col.doc(),{s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,clue:q.clue,why:q.why,n:n++,ts:Date.now()})});
-      await batch.commit();
+      const ref=f.db.collection('classes').doc(TC.code);
+      const cur=await ref.get();
+      const arr=(((cur.data()||{}).ctxq)||[]).slice();
+      list.forEach(function(q,i){arr.push({id:'q'+(Date.now()+i)+Math.floor(Math.random()*999),s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,ts:Date.now()})});
+      await ref.update({ctxq:arr});
       toast('تمت إضافة '+list.length+' سؤال ✅');await ctxTab(TC.code);
     }catch(e){note('تعذر الحفظ: '+(e.code||e.message||e))}
   },
   delctx:async b=>{
     if(!confirm('حذف السؤال؟'))return;
-    try{const f=await loadFB();await f.db.collection('classes').doc(TC.code).collection('ctx').doc(b.dataset.i).delete();await ctxTab(TC.code)}catch(e){note('تعذر الحذف: '+(e.code||e.message||e))}
+    try{
+      const f=await loadFB();const ref=f.db.collection('classes').doc(TC.code);
+      const cur=await ref.get();
+      const arr=(((cur.data()||{}).ctxq)||[]).filter(function(q){return q.id!==b.dataset.i});
+      await ref.update({ctxq:arr});await ctxTab(TC.code);
+    }catch(e){note('تعذر الحذف: '+(e.code||e.message||e))}
   },
   addgram:async()=>{
     const rule=document.getElementById('gr').value.trim();
@@ -2548,9 +2553,9 @@ async function loadWords(code){
       localStorage.setItem('vb_g_'+code,JSON.stringify(gq));setGram(gq);
     }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
     try{
-      const c=await f.db.collection('classes').doc(code).collection('ctx').orderBy('n').get();
-      const cq=c.docs.map(x=>x.data()).filter(y=>y&&y.s&&y.w&&y.syn)
-        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean),clue:y.clue||'',why:y.why||''}));
+      const cd=await f.db.collection('classes').doc(code).get();
+      const cq=(((cd.data()||{}).ctxq)||[]).filter(y=>y&&y.s&&y.w&&y.syn)
+        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean),clue:'',why:''}));
       localStorage.setItem('vb_c_'+code,JSON.stringify(cq));MYCTX=cq;
     }catch(e){const c=localStorage.getItem('vb_c_'+code);MYCTX=c?JSON.parse(c):[]}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
