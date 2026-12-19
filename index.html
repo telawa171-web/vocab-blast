@@ -369,10 +369,6 @@ body{min-height:100dvh}
 /* radii */
 .stat{border-radius:24px!important}
 .wi{border-radius:20px!important}
-/* perf: skip painting rows that are off-screen (long word/student/result lists) */
-.wi,.miss{content-visibility:auto;contain-intrinsic-size:auto 64px}
-/* perf: a 28px backdrop blur on a sticky header is the heaviest thing on a phone */
-@media(max-width:600px){header{-webkit-backdrop-filter:blur(14px) saturate(175%) brightness(1.03)!important;backdrop-filter:blur(14px) saturate(175%) brightness(1.03)!important}}
 
 .q{border-radius:32px!important}
 .fitem{border-radius:999px!important}
