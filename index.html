@@ -503,6 +503,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
 .spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
 .tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
+.snt{font:700 1.25rem/1.6 system-ui,'Segoe UI',Tahoma,Arial,sans-serif;direction:ltr;text-align:left;background:rgba(0,0,0,.28);border:1px solid rgba(0,229,255,.35);border-radius:16px;padding:14px 16px;margin-top:10px}
 .reshero{display:flex;justify-content:center;margin:-4px 0 6px}.reshero img{height:112px;width:auto;filter:drop-shadow(0 10px 22px rgba(0,229,255,.3))}
 .tip .tommy{position:absolute;right:10px;bottom:100%;height:104px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
 .tip.flip .tommy{bottom:auto;top:100%;margin-bottom:0;margin-top:-12px}
@@ -692,7 +693,7 @@ function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-
 /* ============ الصفحة الرئيسية ============ */
 const TOUR=[
  {sel:'.stats',img:'tommy.png',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
- {sel:'.modes',img:'tommy-curious.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة. ابدأ بأي واحد.'},
+ {sel:'.modes',img:'tommy-curious.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
  {sel:'#scoperow',img:'tommy-excited.png',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
  {sel:'.wl',img:'tommy-happy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
@@ -800,7 +801,7 @@ function home(){stopT();view='home';header();
     <div class="mode m5" data-act="start" data-m="match"><div class="ic">🧩</div><h3>لعبة التوصيل</h3><p>طابق الكلمات بمعانيها بأسرع وقت ممكن.</p></div>
     <div class="mode m1" data-act="start" data-m="prep"><div class="ic">🔗</div><h3>حروف الجر</h3><p>depend ___ ؟ اختار حرف الجر الصح لكل كلمة.</p></div>
     <div class="mode m2" data-act="start" data-m="gram"><div class="ic">📐</div><h3>قواعد</h3><p>أسئلة على القواعد اللي خدتوها، لكل قاعدة أسئلتها.</p></div>
-    <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة مقالية</h3><p>اكتب الترجمة بكلماتك، والموقع يقبل الإجابة اللي قربت من المعنى.</p></div>
+    <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جملة إنجليزي تكتب ترجمتها بالعربي، والتصحيح بالمعنى مش بالحرف.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
@@ -1102,6 +1103,44 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
   for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
   return prev[n]}
 function sim(a,b){if(!a||!b)return 0;if(a===b)return 1;return 1-lev(a,b)/Math.max(a.length,b.length)}
+const SB=[
+ {en:'I have an interview for a new job tomorrow morning.',ar:'عندي مقابلة على وظيفة جديدة بكرة الصبح',keys:[['مقابل','انترفيو','انترفيو'],['وظيف','شغل','جوب']]},
+ {en:'You should update your profile before you apply for the job.',ar:'لازم تحدّث ملفك الشخصي قبل ما تقدم على الوظيفة',keys:[['حدث','جدد'],['ملف','بروفايل']]},
+ {en:'The deadline for the application is next Sunday.',ar:'الموعد النهائي لتقديم الطلب يوم الأحد الجاي',keys:[['موعد','نهاي','اخر'],['طلب','استمار','ابليكيشن']]},
+ {en:'She has a lot of experience in digital marketing.',ar:'عندها خبرة كبيرة في التسويق الرقمي',keys:[['خبر','تجرب'],['رقم','دجيتال','تسويق']]},
+ {en:'My colleague helped me finish the report on time.',ar:'زميلي ساعدني أخلص التقرير في الوقت',keys:[['زميل'],['تقرير','ريبورت']]},
+ {en:'He cancelled the meeting because of an emergency.',ar:'ألغى الاجتماع بسبب حالة طارئة',keys:[['لغ'],['طارئ','ظرف']]},
+ {en:'Employers look for candidates with strong skills.',ar:'أصحاب العمل بيدوروا على مرشحين بمهارات قوية',keys:[['عمل','شرك'],['مرشح','متقدم'],['مهار','قدر']]},
+ {en:'We need a clear strategy to face this challenge.',ar:'محتاجين خطة واضحة لمواجهة التحدي ده',keys:[['خط','استراتيجي','تخطيط'],['تحد','صعوب','مشكل']]},
+ {en:'The job requires extensive knowledge of computer networks.',ar:'الوظيفة بتحتاج معرفة واسعة بشبكات الحاسوب',keys:[['واسع','شامل','كبير'],['شبك','نتورك']]},
+ {en:'Please include your phone number in the application.',ar:'من فضلك ضيف رقم تليفونك في الطلب',keys:[['ضمن','ضيف','حط'],['رقم','تليفون','موبايل']]},
+ {en:'The company launched a new platform last month.',ar:'الشركة أطلقت منصة جديدة الشهر اللي فات',keys:[['طلق','نزل'],['منص','بلاتفورم']]},
+ {en:'Good communication is essential for teamwork.',ar:'التواصل الجيد ضروري للعمل الجماعي',keys:[['ضرور','مهم','اساسي'],['تواصل','اتصال']]},
+ {en:'She maintains a good relationship with her customers.',ar:'بتحافظ على علاقة كويسة مع عملائها',keys:[['حافظ','استمر'],['علاق'],['عميل','زبون']]},
+ {en:'The interview was tough, but I stayed calm.',ar:'المقابلة كانت صعبة بس فضلت هادي',keys:[['مقابل','انترفيو'],['صعب','شديد'],['هاد','ركز']]},
+ {en:'You should highlight your strengths in the CV.',ar:'لازم تبرز نقاط قوتك في السيرة الذاتية',keys:[['برز','وضح','اظهر'],['قو']]},
+ {en:'He landed a job at a big company after a long search.',ar:'حصل على وظيفة في شركة كبيرة بعد بحث طويل',keys:[['حصل','لقي','ظبط'],['وظيف','شغل'],['شرك','كومبني']]},
+ {en:'The process takes about a dozen steps.',ar:'العملية بتاخد حوالي دستة خطوات',keys:[['عملي'],['دست','اتناشر','12']]},
+ {en:'This method is uncommon in small companies.',ar:'الطريقة دي غير شائعة في الشركات الصغيرة',keys:[['طريق','اسلوب'],['شائع','منتشر','معروف']]},
+ {en:'We attend a training session every week.',ar:'بنحضر جلسة تدريب كل أسبوع',keys:[['حضر'],['جلس','تدريب','كورس']]},
+ {en:'The trend shows that more people work online now.',ar:'الاتجاه بيوضح إن ناس أكتر بتشتغل أونلاين دلوقتي',keys:[['اتجاه','ترند','موض'],['نترنت','اونلاين','نت']]},
+ {en:'Success depends on hard work and good planning.',ar:'النجاح بيعتمد على العمل الجاد والتخطيط الجيد',keys:[['عتمد'],['عمل','اجتهاد'],['تخطيط','خط']]},
+ {en:'She is interested in a career in computer networking.',ar:'هي مهتمة بمجال شبكات الحاسوب',keys:[['مهتم','يحب','عايز'],['شبك','نتورك']]},
+ {en:'My father is good at solving difficult problems.',ar:'والدي جيد في حل المشاكل الصعبة',keys:[['جيد','شاطر','بارع'],['حل'],['صعب','مشكل']]},
+ {en:'The manager asked me to modify the format of the report.',ar:'المدير طلب مني أعدّل تنسيق التقرير',keys:[['عدل','غير'],['تنسيق','شكل'],['تقرير']]},
+ {en:'A personal profile gives employers a clear description of you.',ar:'الملف الشخصي بيدي أصحاب العمل وصف واضح عنك',keys:[['ملف','بروفايل'],['وصف','شرح','تعريف'],['عمل','شرك']]},
+ {en:'The company will inform all candidates about the result.',ar:'الشركة هتخبر كل المرشحين بالنتيجة',keys:[['خبر','بلغ','قول'],['مرشح','متقدم'],['نتيج']]},
+ {en:'Working under pressure is part of this job.',ar:'الشغل تحت ضغط جزء من الوظيفة دي',keys:[['ضغط'],['وظيف','شغل']]},
+ {en:'The job seeker sent his details to multiple companies.',ar:'الباحث عن عمل بعت تفاصيله لشركات متعددة',keys:[['باحث','بيدور','يبحث'],['تفاصيل','بيانات','معلومات'],['شرك','متعدد','كتير']]}
+];
+function trKeys(v,item){
+  const u=arNorm(v);if(!u)return 0;
+  const groups=(item.keys||[]).map(g=>Array.isArray(g)?g:[g]).filter(g=>g.length);
+  if(!groups.length)return 0;
+  let hit=0;
+  groups.forEach(g=>{if(g.some(k=>{const kk=arNorm(k);return kk&&u.indexOf(kk)>=0}))hit++});
+  return hit/groups.length;
+}
 function trGrade(v,item,dir){
   if(dir==='en2ar'){
     const u=arNorm(v),m=arNorm(item.ar);if(!u)return 0;if(u===m)return 1;
@@ -1115,25 +1154,24 @@ function trGrade(v,item,dir){
   const cov=mt.length?mt.filter(t=>ut.some(x=>sim(x,t)>=0.85)).length/mt.length:0;
   return Math.max(sim(u,m),cov);
 }
-function startTr(){const l=pool();TR.list=l.slice(0,Math.min(l.length,cfg.count||12));if(!TR.list.length)return toast('لا توجد كلمات');
+function startTr(){TR.list=shuffle(SB.slice(0));const n=Math.min(TR.list.length,cfg.count||8);TR.list=TR.list.slice(0,n);
   TR.i=0;TR.score=0;TR.ok=0;TR.missed=[];view='tr';trShow()}
 function trShow(){const w=TR.list[TR.i];
   if(!w)return finish({mode:'tr',title:'✍️ انتهى تدريب الترجمة',score:TR.score,correct:TR.ok,total:TR.list.length,missed:TR.missed});
-  TR.done=false;TR.dir=Math.random()<0.5?'en2ar':'ar2en';
-  const en2ar=TR.dir==='en2ar';
-  app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><span class="chip">${en2ar?'إنجليزي ← عربي':'عربي ← إنجليزي'}</span></div>
-  <div class="q"><span class="tag">${en2ar?'اكتب المعنى بالعربي بكلماتك، مش لازم حرفيًا':'اكتب الترجمة الإنجليزية'}</span>
-  <div class="big ${en2ar?'en':''}">${en2ar?esc(w.en):esc(w.ar)}</div>
-  <textarea class="inp" id="trin" rows="2" style="margin-top:12px;resize:none;${en2ar?'':'direction:ltr;text-align:left'}" placeholder="${en2ar?'اكتب المعنى هنا...':'Type here...'}"></textarea>
-  <div class="msg" id="msg">لو قربت من المعنى بنحسبها صح ✅</div></div>
+  TR.done=false;
+  app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><span class="chip">إنجليزي ← عربي</span></div>
+  <div class="q"><span class="tag">ترجم الجملة دي بالعربي بكلماتك</span>
+  <div class="snt en">${esc(w.en)}</div>
+  <textarea class="inp" id="trin" rows="3" style="margin-top:14px;resize:none" placeholder="اكتب الترجمة هنا..."></textarea>
+  <div class="msg" id="msg">مش لازم حرفيًا، المهم توصل المعنى ✅</div></div>
   <div class="acts"><button class="btn" data-act="trcheck" id="tchk">✔ صحّح (Enter)</button><button class="btn ghost" data-act="trskip">⏭ تخطي</button></div>`;
   setTimeout(()=>{const t=$('#trin');if(t)t.focus()},60)}
 function trCheck(){
   if(TR.done){TR.i++;return trShow()}
   const w=TR.list[TR.i],v=($('#trin')||{}).value||'';
   if(!v.trim())return toast('اكتب إجابتك الأول');
-  const sc=trGrade(v,w,TR.dir),pass=sc>=0.72,near=!pass&&sc>=0.5;
-  const ans=esc(TR.dir==='en2ar'?w.ar:w.en);
+  const sc=trKeys(v,w),pass=sc>=0.7,near=!pass&&sc>=0.5;
+  const ans=esc(w.ar);
   if(pass||near){
     TR.done=true;const pts=pass?15:9;TR.score+=pts;TR.ok++;rec(w.id,true);sOK();
     $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>');
