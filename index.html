@@ -686,10 +686,10 @@ function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-
 
 /* ============ الصفحة الرئيسية ============ */
 const TOUR=[
- {sel:'.stats',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
- {sel:'.modes',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، وقواعد. ابدأ بأي واحد.'},
- {sel:'.row',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
- {sel:'.wl',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
+ {sel:'.stats',img:'tommy.png',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
+ {sel:'.modes',img:'tommy-curious.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، وقواعد. ابدأ بأي واحد.'},
+ {sel:'.row',img:'tommy-excited.png',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
+ {sel:'.wl',img:'tommy-happy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
 let TI=0,TOURKEY='vb_tour';
 function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;tourRender()}
@@ -718,7 +718,7 @@ function paintTour(s,el){
   spot.style.left=(r.left-6)+'px';spot.style.top=(r.top-6)+'px';
   spot.style.width=(r.width+12)+'px';spot.style.height=(r.height+12)+'px';
   const tip=document.getElementById('tip');
-  tip.innerHTML='<img class="tommy" src="tommy.png" alt="">'+
+  tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png')+'" alt="">'+
     '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+TOUR.length+'</div>'+
     '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
     '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
@@ -1551,7 +1551,15 @@ async function doTlogin(){
     const f=await loadFB();
     await f.auth.signInWithEmailAndPassword(e,p);
     T=true;panel();
-  }catch(err){note('البريد أو كلمة المرور غير صحيحة')}
+  }catch(err){
+    const c=(err&&err.code)||'';
+    let m='البريد أو كلمة المرور غير صحيحة';
+    if(c==='auth/too-many-requests')m='محاولات كتير، استنى شوية وجرب تاني';
+    else if(c==='auth/network-request-failed')m='مشكلة في الإنترنت، جرب تاني';
+    else if(c==='auth/operation-not-allowed')m='تسجيل الدخول بالبريد مقفول في إعدادات Firebase';
+    else if(c==='auth/invalid-email')m='البريد الإلكتروني مش مكتوب صح';
+    note(m+(c?' ('+c+')':''));
+  }
 }
 
 /* ---- لوحة المعلم ---- */
