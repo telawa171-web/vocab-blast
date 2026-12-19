@@ -1867,8 +1867,12 @@ async function doJoin(){
     setWords(arr);
     try{
       const g=await f.db.collection('classes').doc(d.classId).collection('grammar').orderBy('n').get();
-      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
+      const docs=g.docs.map(x=>x.data());
+      const gq=docs.filter(y=>y.k!=='ctx').map(y=>({rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}));
       localStorage.setItem('vb_g_'+d.classId,JSON.stringify(gq));setGram(gq);
+      const cq=docs.filter(y=>y.k==='ctx'&&y.s&&y.w&&y.syn)
+        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean)}));
+      localStorage.setItem('vb_c_'+d.classId,JSON.stringify(cq));MYCTX=cq;
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
@@ -2138,8 +2142,9 @@ async function ctxTab(code){
   let items=[];
   try{
     const f=await loadFB();
-    const d=await f.db.collection('classes').doc(code).get();
-    items=((d.data()||{}).ctxq)||[];
+    const s=await f.db.collection('classes').doc(code).collection('grammar').get();
+    items=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.k==='ctx')
+      .sort((a,b)=>(a.n||0)-(b.n||0));
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>';return}
   document.getElementById('tb').innerHTML=`
   <div class="q onscr"><h3>➕ سؤال محقق السياق</h3>
@@ -2162,7 +2167,7 @@ async function grammarTab(code){
   try{
     const f=await loadFB();
     const s=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
-    const gs=s.docs.map(d=>({id:d.id,...d.data()}));
+    const gs=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.k!=='ctx');
     document.getElementById('tb').innerHTML=`
     <div class="q onscr"><h3>➕ سؤال جديد</h3>
     <input class="oinp" id="gr" placeholder="القاعدة (مثلاً Present Simple)">
@@ -2360,11 +2365,10 @@ const OB={
     if(s.indexOf(w)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الكلمة «'+esc(w)+'» مش موجودة في الجملة زي ما كتبتها</span>';return}
     try{
       const f=await loadFB();
-      const ref=f.db.collection('classes').doc(TC.code);
-      const cur=await ref.get();
-      const arr=(((cur.data()||{}).ctxq)||[]).slice();
-      arr.push({id:'q'+Date.now()+Math.floor(Math.random()*999),s:s,w:w,syn:syn,bad1:b1,bad2:b2,ts:Date.now()});
-      await ref.update({ctxq:arr});
+      const col=f.db.collection('classes').doc(TC.code).collection('grammar');
+      const cur=await col.orderBy('n','desc').limit(1).get();
+      const n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+      await col.doc().set({k:'ctx',s:s,w:w,syn:syn,bad1:b1,bad2:b2,n:n});
       toast('تمت الإضافة ✅');await ctxTab(TC.code);
     }catch(e){if(st)st.innerHTML='<span style="color:var(--pink)">تعذر الحفظ: '+esc(e.code||e.message||e)+'</span>'}
   },
@@ -2380,21 +2384,21 @@ const OB={
     if(!list.length)return note('مفيش أسطر صحيحة. الصيغة: الجملة|الكلمة|المعنى الصح|غلط1|غلط2|الجزء اللي عرّفك|الشرح');
     try{
       const f=await loadFB();
-      const ref=f.db.collection('classes').doc(TC.code);
-      const cur=await ref.get();
-      const arr=(((cur.data()||{}).ctxq)||[]).slice();
-      list.forEach(function(q,i){arr.push({id:'q'+(Date.now()+i)+Math.floor(Math.random()*999),s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,ts:Date.now()})});
-      await ref.update({ctxq:arr});
+      const col=f.db.collection('classes').doc(TC.code).collection('grammar');
+      const cur=await col.orderBy('n','desc').limit(1).get();
+      let n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+      const batch=f.db.batch();
+      list.forEach(function(q){batch.set(col.doc(),{k:'ctx',s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,n:n++})});
+      await batch.commit();
       toast('تمت إضافة '+list.length+' سؤال ✅');await ctxTab(TC.code);
     }catch(e){note('تعذر الحفظ: '+(e.code||e.message||e))}
   },
   delctx:async b=>{
     if(!confirm('حذف السؤال؟'))return;
     try{
-      const f=await loadFB();const ref=f.db.collection('classes').doc(TC.code);
-      const cur=await ref.get();
-      const arr=(((cur.data()||{}).ctxq)||[]).filter(function(q){return q.id!==b.dataset.i});
-      await ref.update({ctxq:arr});await ctxTab(TC.code);
+      const f=await loadFB();
+      await f.db.collection('classes').doc(TC.code).collection('grammar').doc(b.dataset.i).delete();
+      await ctxTab(TC.code);
     }catch(e){note('تعذر الحذف: '+(e.code||e.message||e))}
   },
   addgram:async()=>{
