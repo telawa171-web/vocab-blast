@@ -501,8 +501,9 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 <style>
 .tourwrap{position:fixed;inset:0;z-index:150;pointer-events:none}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
-.spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
-.tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
+.spot{position:fixed;z-index:2;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.dim{position:fixed;z-index:1;background:rgba(3,2,14,.82);pointer-events:none;transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1)}
+.tip{position:fixed;z-index:3;top:0;left:50%;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;will-change:transform;transition:opacity .18s ease,transform .34s cubic-bezier(.4,0,.2,1)}
 .ttag{display:inline-block;background:linear-gradient(90deg,#ff2e93,#9b5cff);color:#fff;font-weight:800;font-size:.95rem;padding:8px 18px;border-radius:999px;margin-bottom:4px}
 .snt{font:700 1.12rem/1.65 system-ui,'Segoe UI',Tahoma,Arial,sans-serif;direction:ltr;text-align:left;background:rgba(0,0,0,.28);border:1px solid rgba(0,229,255,.35);border-radius:16px;padding:14px 16px;margin-top:10px}
 .reshero{display:flex;justify-content:center;margin:-4px 0 6px}.reshero img{height:112px;width:auto;filter:drop-shadow(0 10px 22px rgba(0,229,255,.3))}
@@ -514,7 +515,8 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .tipb{font-size:.92rem;line-height:1.8;opacity:.92}
 .tipacts{display:flex;gap:8px;margin-top:10px;justify-content:flex-start}
 html[data-theme="light"] .tip{background:#fff;border-color:rgba(0,150,200,.4)}
-html[data-theme="light"] .spot{box-shadow:0 0 0 9999px rgba(12,8,34,.55),0 0 24px rgba(0,150,200,.5)}
+html[data-theme="light"] .spot{box-shadow:0 0 24px rgba(0,150,200,.5)}
+html[data-theme="light"] .dim{background:rgba(12,8,34,.55)}
 </style>
 </head>
 <body>
@@ -740,16 +742,13 @@ function paintTour(s,el){
   let w=document.getElementById('tourwrap');
   if(!w){
     w=document.createElement('div');w.id='tourwrap';w.className='tourwrap';
-    w.innerHTML='<div class="tourblock"></div><div class="spot" id="spot"></div><div class="tip" id="tip"></div>';
+    w.innerHTML='<div class="tourblock"></div><div class="dim" id="dimt"></div><div class="dim" id="dimb"></div><div class="dim" id="diml"></div><div class="dim" id="dimr"></div><div class="spot" id="spot"></div><div class="tip" id="tip"></div>';
     document.body.appendChild(w);
   }
   const r=el.getBoundingClientRect();
-  const spot=document.getElementById('spot');
-  spot.style.left=(r.left-6)+'px';spot.style.top=(r.top-6)+'px';
-  spot.style.width=(r.width+12)+'px';spot.style.height=(r.height+12)+'px';
+  placeTour(r);
   const tip=document.getElementById('tip');
   const vh=window.innerHeight;
-  tip.style.left='50%';tip.style.transform='translateX(-50%)';
   tip.style.opacity='0';
   setTimeout(function(){
     tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png?v=97')+'" alt="">'+
@@ -763,14 +762,30 @@ function paintTour(s,el){
     else if(r.top-14-th>10){top=r.top-14-th;flip=true}
     else top=Math.max(10,vh-th-10);
     tip.classList.remove('flip');
-    tip.style.top=top+'px';
+    tip.style.transform='translate(-50%,'+top+'px)';
     tip.style.opacity='1';
   },170);
 }
-window.addEventListener('scroll',function(){
-  try{const sp=document.getElementById('spot');if(!sp||!TEL)return;const r=TEL.getBoundingClientRect();
-    sp.style.left=(r.left-6)+'px';sp.style.top=(r.top-6)+'px';sp.style.width=(r.width+12)+'px';sp.style.height=(r.height+12)+'px';
+function placeTour(r){
+  try{
+    const sp=document.getElementById('spot');if(!sp)return;
+    const L=r.left-6,T=r.top-6,W=r.width+12,H=r.height+12;
+    sp.style.left=L+'px';sp.style.top=T+'px';sp.style.width=W+'px';sp.style.height=H+'px';
+    const vw=document.documentElement.clientWidth,vh=window.innerHeight;
+    const a=document.getElementById('dimt'),b=document.getElementById('dimb'),c=document.getElementById('diml'),d=document.getElementById('dimr');
+    if(!a)return;
+    a.style.cssText='left:0;top:0;width:100%;height:'+Math.max(0,T)+'px';
+    b.style.cssText='left:0;top:'+Math.max(0,T+H)+'px;width:100%;height:'+Math.max(0,vh-(T+H))+'px';
+    c.style.cssText='left:0;top:'+Math.max(0,T)+'px;width:'+Math.max(0,L)+'px;height:'+Math.max(0,H)+'px';
+    d.style.cssText='left:'+Math.max(0,L+W)+'px;top:'+Math.max(0,T)+'px;width:'+Math.max(0,vw-(L+W))+'px;height:'+Math.max(0,H)+'px';
   }catch(e){}
+}
+let TRAF=0;
+window.addEventListener('scroll',function(){
+  if(!TEL||TRAF)return;
+  TRAF=requestAnimationFrame(function(){TRAF=0;
+    try{if(!TEL)return;placeTour(TEL.getBoundingClientRect())}catch(e){}
+  });
 },{passive:true});
 document.addEventListener('click',function(e){
   if(e.target.closest('.tourblock')&&!e.target.closest('.tip')){
