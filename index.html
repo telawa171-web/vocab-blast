@@ -503,6 +503,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
 .spot{position:fixed;z-index:1;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 0 9999px rgba(3,2,14,.82),0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
 .tip{position:fixed;z-index:2;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;transition:opacity .18s ease,top .34s cubic-bezier(.4,0,.2,1)}
+.reshero{display:flex;justify-content:center;margin:-4px 0 6px}.reshero img{height:112px;width:auto;filter:drop-shadow(0 10px 22px rgba(0,229,255,.3))}
 .tip .tommy{position:absolute;right:10px;bottom:100%;height:104px;width:auto;margin-bottom:-12px;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,229,255,.35))}
 .tip.flip .tommy{bottom:auto;top:100%;margin-bottom:0;margin-top:-12px}
 .tipin{flex:1;min-width:0;text-align:right}
@@ -823,7 +824,8 @@ function finish(o){stopT();const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=l
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
-  app.innerHTML=`<div class="res q"><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
+  const himg=acc>=90?'tommy-laugh.png':acc>=70?'tommy-excited.png':acc>=50?'tommy-happy.png':'tommy-thoughtful.png';
+  app.innerHTML=`<div class="res q"><div class="reshero"><img src="${himg}" alt=""></div><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
   ${o.missed.length?`<button class="btn pink" data-act="review">🎯 راجع أخطائي</button>`:''}<button class="btn ghost" data-act="home">🏠 الرئيسية</button></div></div>`}
