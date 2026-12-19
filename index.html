@@ -2553,15 +2553,13 @@ async function loadWords(code){
     if(arr.length){setWords(arr);localStorage.setItem(WLS+code,JSON.stringify(arr))}
     try{
       const g=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
-      const gq=g.docs.map(x=>{const y=x.data();return{rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}});
+      const docs=g.docs.map(x=>x.data());
+      const gq=docs.filter(y=>y.k!=='ctx').map(y=>({rule:y.rule||'',q:y.q,opts:y.opts||[],ans:y.ans||0,exp:y.exp||''}));
       localStorage.setItem('vb_g_'+code,JSON.stringify(gq));setGram(gq);
-    }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
-    try{
-      const cd=await f.db.collection('classes').doc(code).get();
-      const cq=(((cd.data()||{}).ctxq)||[]).filter(y=>y&&y.s&&y.w&&y.syn)
-        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean),clue:'',why:''}));
+      const cq=docs.filter(y=>y.k==='ctx'&&y.s&&y.w&&y.syn)
+        .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean)}));
       localStorage.setItem('vb_c_'+code,JSON.stringify(cq));MYCTX=cq;
-    }catch(e){const c=localStorage.getItem('vb_c_'+code);MYCTX=c?JSON.parse(c):[]}
+    }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
 
