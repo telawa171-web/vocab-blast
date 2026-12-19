@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>t4</title><pre id="out">start</pre>
+<script>
+const L=m=>{document.getElementById('out').textContent+='\n'+m;};
+const KEY='6LcJmkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw';
+function load(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>rej(new Error('load fail '+src));document.head.appendChild(s)})}
+(async()=>{
+ try{
+  await load('https://www.google.com/recaptcha/enterprise.js?render=explicit&hl=en');
+  L('A: enterprise explicit loaded');
+  await new Promise(r=>grecaptcha.enterprise.ready(r));
+  try{const t=await grecaptcha.enterprise.execute(KEY,{action:'appcheck'});L('A OK len='+String(t).length);}catch(e){L('A FAIL '+e.message)}
+ }catch(e){L('A ERR '+e.message)}
+ try{
+  await load('https://www.google.com/recaptcha/api.js?render='+KEY);
+  L('B: v3 api.js loaded');
+  await new Promise(r=>grecaptcha.ready(r));
+  try{const t=await grecaptcha.execute(KEY,{action:'appcheck'});L('B OK len='+String(t).length);}catch(e){L('B FAIL '+e.message)}
+ }catch(e){L('B ERR '+e.message)}
+ L('done');
+})();
+</script>
