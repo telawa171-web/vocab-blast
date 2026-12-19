@@ -774,7 +774,7 @@ function home(){stopT();view='home';header();
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
   <div class="wl" id="wl"></div>`;
   wlist('');
-  setTimeout(function(){try{var k='vb_tour_'+(OL&&OL.code?OL.code:'');var force=/[?&]tour=1/.test(location.search);if(force||(OL&&OL.code&&!localStorage.getItem(k))){if(!document.getElementById('tourwrap'))tourOpen(k)}}catch(e){}},900)}
+  setTimeout(function(){try{var k='vb_tour_'+(OL&&OL.code?OL.code:'');var force=/[?&]tour=1/.test(location.search);if(force||(OL&&OL.code&&!localStorage.getItem(k))){if(!document.getElementById('tourwrap')){tourOpen(k);var mm=/[?&]step=(\d+)/.exec(location.search);if(mm){TI=Math.min(TOUR.length-1,+mm[1]);tourRender()}}}}catch(e){}},900)}
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
