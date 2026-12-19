@@ -2114,12 +2114,12 @@ async function boot(){
   return {AI:AI,ai:ai};
 }
 window.AIGEN={
-  models:['auto','gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash-lite'],
+  models:['auto','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'],
   label:function(id){return id==='auto'?'تلقائي - يختار الأفضل لوحده':id},
   ready:function(){if(!P)P=boot();return P},
   gen:async function(prompt,model){
     const o=await window.AIGEN.ready();
-    const all=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash-lite'];
+    const all=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'];
     const auto=!model||model==='auto';
     let order;
     if(auto){
