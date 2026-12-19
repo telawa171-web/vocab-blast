@@ -1113,7 +1113,7 @@ function trShow(){const w=TR.list[TR.i];
   app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><span class="chip">${en2ar?'إنجليزي ← عربي':'عربي ← إنجليزي'}</span></div>
   <div class="q"><span class="tag">${en2ar?'اكتب المعنى بالعربي بكلماتك، مش لازم حرفيًا':'اكتب الترجمة الإنجليزية'}</span>
   <div class="big ${en2ar?'en':''}">${en2ar?esc(w.en):esc(w.ar)}</div>
-  <textarea class="inp" id="trin" rows="2" style="margin-top:12px;resize:none" placeholder="${en2ar?'اكتب المعنى هنا...':'Type here...'}"></textarea>
+  <textarea class="inp" id="trin" rows="2" style="margin-top:12px;resize:none;${en2ar?'':'direction:ltr;text-align:left'}" placeholder="${en2ar?'اكتب المعنى هنا...':'Type here...'}"></textarea>
   <div class="msg" id="msg">لو قربت من المعنى بنحسبها صح ✅</div></div>
   <div class="acts"><button class="btn" data-act="trcheck" id="tchk">✔ صحّح (Enter)</button><button class="btn ghost" data-act="trskip">⏭ تخطي</button></div>`;
   setTimeout(()=>{const t=$('#trin');if(t)t.focus()},60)}
