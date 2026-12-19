@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص سريع</title>
+<style>body{font-family:system-ui,Tahoma,Arial;background:#0a0524;color:#fff;padding:18px;line-height:2;font-size:16px}
+.ok{color:#5dffb0}.bad{color:#ff6b8a}pre{white-space:pre-wrap;font-size:15px;background:#00000055;padding:12px;border-radius:12px}</style>
+<pre id="out">جاري الفحص…</pre>
+<script src="https://www.google.com/recaptcha/enterprise.js?render=explicit&hl=ar"></script>
+<script type="module">
+const KEY='6LcJmkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw';
+const out=document.getElementById('out');
+const L=(cls,m)=>{out.innerHTML+='\n<span class="'+cls+'">'+m+'</span>';};
+out.textContent='جاري الفحص…';
+try{
+  await new Promise(r=>grecaptcha.enterprise.ready(r));
+  const t=await grecaptcha.enterprise.execute(KEY,{action:'appcheck'});
+  L('ok','✅ reCAPTCHA شغال');
+}catch(e){L('bad','❌ reCAPTCHA: '+e.message)}
+try{
+  const b='https://www.gstatic.com/firebasejs/11.10.0/';
+  const [A,C,AI]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-app-check.js'),import(b+'firebase-ai.js')]);
+  const app=A.initializeApp({apiKey:"AIzaSyDWgy5HDYTn1Xig0i_-Hn-fiaSxJ7LUm60",authDomain:"xmas-b8c29.firebaseapp.com",projectId:"xmas-b8c29",storageBucket:"xmas-b8c29.firebasestorage.app",messagingSenderId:"538853615787",appId:"1:538853615787:web:b22f8a69f3e5cdfbefafee"});
+  const ac=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(KEY),isTokenAutoRefreshEnabled:true});
+  try{await C.getToken(ac);L('ok','✅ App Check تمام')}catch(e){L('bad','❌ App Check: '+e.message)}
+  const ai=AI.getAI(app,{backend:new AI.GoogleAIBackend()});
+  const m=AI.getGenerativeModel(ai,{model:'gemini-2.5-flash',generationConfig:{responseMimeType:'application/json'}});
+  const r=await m.generateContent('Return JSON {"ok":true}');
+  L('ok','✅ Gemini رد: '+r.response.text().slice(0,40));
+}catch(e){L('bad','❌ '+e.message)}
+</script>
