@@ -748,7 +748,7 @@ function paintTour(s,el){
     if(r.bottom+14+IMGH+th<vh-10)top=r.bottom+14+IMGH;
     else if(r.top-14-th>10){top=r.top-14-th;flip=true}
     else top=Math.max(10,vh-th-10);
-    tip.classList.toggle('flip',flip);
+    tip.classList.remove('flip');
     tip.style.top=top+'px';
     tip.style.opacity='1';
   },170);
