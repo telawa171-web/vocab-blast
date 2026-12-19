@@ -1468,21 +1468,25 @@ function duelNew(){
   for(let i=0;i<4;i++)seed+=CH[Math.floor(Math.random()*CH.length)];
   DUEL={seed:seed,challenger:null};
   startQuiz(duelWords(seed));
-  duelFreeze();
+  duelFreeze().then(function(ok){
+    if(!ok)toast('الكود اشتغل، بس مش اتسجل — لو جددت الأسئلة قبل ما صاحبك يلعب، الأسئلة هتختلف');
+  });
 }
 async function duelFreeze(){
-  if(!DUEL||!Q||!Q.list)return;
+  if(!DUEL||!Q||!Q.list)return false;
   try{
-    const f=await loadFB();await ensureAuth();
+    const u=await ensureAuth();
+    const f=await loadFB();
     const cid=OL.classId||OL.code;
     await f.db.collection('classes').doc(cid).collection('results').doc('duelq_'+DUEL.seed).set({
-      mode:'duelq',duel:DUEL.seed,ts:new Date(),
+      mode:'duelq',duel:DUEL.seed,uid:(u&&u.uid)||'',name:OL.name||'',ts:new Date(),
       qs:Q.list.map(function(q){
         const a=q.opts.findIndex(function(o){return o.id===q.w.id});
         return {t:q.type,a:(a<0?0:a),o:q.opts.map(function(o){return {en:o.en,ar:o.ar,pos:o.pos||''}})};
       })
     },{merge:true});
-  }catch(e){}
+    return true;
+  }catch(e){return false}
 }
 function startFrozen(qs){
   Q={list:qs.map(function(x){
@@ -1505,10 +1509,14 @@ async function duelJoin(){
     const d=await f.db.collection('classes').doc(cid).collection('results').doc('duelq_'+m[1]).get();
     if(d.exists){const x=d.data();if(x&&x.qs&&x.qs.length)qs=x.qs}
   }catch(e){}
-  if(qs)startFrozen(qs);else startQuiz(duelWords(m[1]));
+  if(qs)startFrozen(qs);else{DUEL.nocmp=true;startQuiz(duelWords(m[1]))}
 }
 function duelHTML(score){
   if(!DUEL)return '';
+  if(DUEL.challenger!=null&&DUEL.nocmp){
+    return '<div class="q onscr" style="margin-top:14px"><b style="font-size:1.15rem">التحدي ده مش للمقارنة</b>'
+      +'<p class="sub" style="margin-top:6px">الأسئلة اتولّدت على جهازك لأن نسخة التحدي مش موجودة، فمينفعش نقارن النتيجتين. العب تاني وابعت الكود من جديد.</p></div>';
+  }
   if(DUEL.challenger!=null){
     const win=score>DUEL.challenger,tie=score===DUEL.challenger;
     return '<div class="q onscr" style="margin-top:14px"><b style="font-size:1.15rem">'+(tie?'تعادل 🤝':win?'كسبت التحدي 🥊':'خسرت التحدي 💪')+'</b>'
