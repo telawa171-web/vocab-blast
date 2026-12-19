@@ -1311,6 +1311,13 @@ const CTX=[
 ];
 let MYCTX=[];
 let DUELBANK=[];
+function aiBusy(el,txt,sub){
+  if(!el)return;
+  el.innerHTML='<span class="aipill">'
+   +'<svg viewBox="0 0 64 18" width="42" height="12" aria-hidden="true"><circle cx="9" cy="9" r="4.5"/><circle cx="32" cy="9" r="4.5"/><circle cx="55" cy="9" r="4.5"/></svg>'
+   +'<span class="aitxt">'+esc(txt||'جارٍ التوليد')+'</span>'
+   +(sub?'<span class="aisub">'+esc(sub)+'</span>':'')+'</span>';
+}
 const Cx={list:[],i:0,score:0,ok:0,missed:[],step:0};
 function ctxRange(it){
   const at=it.s.indexOf(it.clue); if(at<0)return[0,0];
@@ -2778,13 +2785,6 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){
 
 <script type="module">
 const AISK='6LcJmkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw';
-function aiBusy(el,txt,sub){
-  if(!el)return;
-  el.innerHTML='<span class="aipill">'
-   +'<svg viewBox="0 0 64 18" width="42" height="12" aria-hidden="true"><circle cx="9" cy="9" r="4.5"/><circle cx="32" cy="9" r="4.5"/><circle cx="55" cy="9" r="4.5"/></svg>'
-   +'<span class="aitxt">'+esc(txt||'جارٍ التوليد')+'</span>'
-   +(sub?'<span class="aisub">'+esc(sub)+'</span>':'')+'</span>';
-}
 function b64(buf){let s='',b=new Uint8Array(buf),i=0;for(;i<b.length;i+=8192){s+=String.fromCharCode.apply(null,b.subarray(i,i+8192))}return btoa(s)}
 async function unzipText(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf);let out={};let i=0;
