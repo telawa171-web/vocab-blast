@@ -2354,10 +2354,11 @@ if(ON&&OL.code){setTimeout(checkNew,5000);setInterval(checkNew,300000);setTimeou
 
 <script>
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){
-  var hadCtl=!!navigator.serviceWorker.controller,__rl=false;
-  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadCtl||__rl)return;__rl=true;location.reload()});
+  /* never reload the page under the user when a new version takes over;
+     the new build is picked up on the next visit instead */
+  navigator.serviceWorker.addEventListener('controllerchange',function(){try{console.log('vb: new version ready, applied on next visit')}catch(e){}});
   addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){try{r.update()}catch(e){}}).catch(function(){})});
-  setInterval(function(){navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}}).catch(function(){})},60000);
+  setInterval(function(){navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}}).catch(function(){})},300000);
 }
 </script>
 
