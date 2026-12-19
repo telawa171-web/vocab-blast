@@ -753,9 +753,9 @@ function paintTour(s,el){
   tip.style.opacity='0';
   setTimeout(function(){
     tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png?v=97')+'" alt="">'+
-      '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+TOUR.length+'</div>'+
+      '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+CURTOUR.length+'</div>'+
       '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
-      '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
+      '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<CURTOUR.length-1?'التالي':'خلصنا')+'</button>'+
       '<button class="btn ghost sm" data-tour="skip">تخطي</button></div></div>';
     const th=tip.offsetHeight||190,IMGH=122;
     let top,flip=false;
