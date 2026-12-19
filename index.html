@@ -863,7 +863,7 @@ function home(){stopT();view='home';header();
     ${LESSONS().map(l=>`<button class="chip ${cfg.lesson===l?'on':''}" data-act="lesson" data-v="${l}">درس ${l}</button>`).join('')}</div>`:''}
   <div class="row"><span class="lbl">عدد الكلمات في الجلسة:</span>
     ${chip('count',10,cfg.count,'10')}${chip('count',20,cfg.count,'20')}${chip('count',0,cfg.count,'الكل')}</div>
-  <p class="sub" style="text-align:center;margin:2px 0 10px">🎯 بنختار لك كلمات فرصة نجاحك فيها حوالي ${Math.round(targetP()*100)}٪</p>
+  <p class="sub" style="text-align:center;margin:2px 0 10px">بنختار لك كلمات فرصة نجاحك فيها حوالي <bdi>${Math.round(targetP()*100)}%</bdi> 🎯</p>
   <div class="modes">
     <div class="mode m1" data-act="start" data-m="flash"><div class="ic">🃏</div><h3>بطاقات الحفظ</h3><p>اقلب البطاقة، اسمع النطق، وقل «عرفتها» أو «لسه».</p></div>
     <div class="mode m2" data-act="start" data-m="quiz"><div class="ic">⚡</div><h3>اختبار سريع</h3><p>اختيار من متعدد مع مؤقت وسلسلة نقاط: إنجليزي ↔ عربي ↔ استماع.</p></div>
