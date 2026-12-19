@@ -756,7 +756,8 @@ function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-
 /* ============ الصفحة الرئيسية ============ */
 const TOUR=[
  {sel:'.stats',img:'tommy.png?v=97',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
- {sel:'.modes',img:'tommy.png?v=97',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
+ {sel:'.modes',img:'tommy.png?v=97',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، محقق السياق، وترجمة جمل. ابدأ بأي واحد.'},
+ {sel:'[data-m="duel"]',img:'tommy.png?v=97',h:'١ ضد ١',b:'تحدي بكود: تلعب ١٠ أسئلة، تبعت الكود لصاحبك يلعب نفس الأسئلة بالظبط، وكل واحد بيشوف صاحبه واصل في السؤال الكام ووقته — وتشوفوا مين كسب.'},
  {sel:'#scoperow',img:'tommy.png?v=97',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
  {sel:'.wl',img:'tommy.png?v=97',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
@@ -768,6 +769,8 @@ const TTOUR=[
  {sel:'[data-ob="tab"][data-t="ana"]',h:'التحليل',b:'مين دخل ومتى، ومين واقف مش بيذاكر، وأكتر الكلمات اللي بتتغلط.'},
  {sel:'[data-ob="tab"][data-t="qs"]',h:'أسئلة الطلاب',b:'أسئلة الطلاب اللي بيسألوها من التطبيق بتوصلك هنا، وترد عليها من نفس المكان.'},
  {sel:'[data-ob="tab"][data-t="grammar"]',h:'القواعد',b:'بنك أسئلة القواعد جاهز، وتقدر تولّد أسئلة جديدة عليه بالذكاء الاصطناعي.'},
+ {sel:'[data-ob="tab"][data-t="ctx"]',h:'محقق السياق',b:'لعبة يكتشف فيها الطالب معنى الكلمة من الجملة. تكتب الجملة والكلمة والمعنى واختيارين غلط، أو تسيب الذكاء الاصطناعي يولّدهم لك من ملف أو ملاحظات.'},
+ {sel:'[data-ob="tab"][data-t="duel"]',h:'١ ضد ١',b:'أسئلة التحدي بين الطلاب. اضغط تجديد الأسئلة وهو يولّد ١٠٠ سؤال، وكل تحدي بياخد ١٠ منهم بالكود، والطالب بيشوف صاحبه واصل فين.'},
  {sel:'[data-ob="tinfo"]',h:'بيانات المدرس',b:'اسمك ورقمك ومكانك، وملاحظة بتظهر للطلاب في أعلى الصفحة. اكتبها مرة واحدة وخلاص.'}
 ];
 let CURTOUR=TOUR;try{window.__TTOUR=TTOUR}catch(e){}
@@ -902,10 +905,10 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
     setTimeout(function(){
       try{
         var force=/[?&]tour=1/.test(location.search);
-        if(!force&&localStorage.getItem('vb_tour_done'))return;
+        if(!force&&localStorage.getItem('vb_tour_done2'))return;
         if(!document.querySelector('.modes')){if(n<28)return waitHome(n+1);return}
         if(document.getElementById('tourwrap'))return;
-        tourOpen('vb_tour_done');
+        tourOpen('vb_tour_done2');
       }catch(e){}
     },250);
   })(0)}
@@ -1481,7 +1484,7 @@ function duelHTML(score){
 
 const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx,duel:startDuel};
 const actions={
-  tour:()=>tourOpen('vb_tour_'+(OL&&OL.code?OL.code:'')),
+  tour:()=>tourOpen('vb_tour2_'+(OL&&OL.code?OL.code:'')),
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
@@ -2043,7 +2046,7 @@ async function classView(code,name,tab){
 <button class="chip ${tab==='ctx'?'on':''}" data-ob="tab" data-t="ctx">🕵️ محقق السياق</button><button class="chip ${tab==='duel'?'on':''}" data-ob="tab" data-t="duel">🥊 ١ ضد ١</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
   tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):tab==='ctx'?await ctxTab(code):tab==='duel'?await duelTab(code):await resTab(code);
-  setTimeout(function(){try{var k='vb_ttour_done';var force=/[?&]ttour=1/.test(location.search);
+  setTimeout(function(){try{var k='vb_ttour_done2';var force=/[?&]ttour=1/.test(location.search);
     if(force||!localStorage.getItem(k)){if(!document.getElementById('tourwrap'))tourOpen(k,TTOUR)}}catch(e){}},1500);
 }
 let LASTLESS=0,LASTLESSV='',LASTCLS=0;
