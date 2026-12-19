@@ -507,6 +507,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 .tourwrap{position:fixed;inset:0;z-index:150;pointer-events:none}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
 .spot{position:fixed;z-index:2;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
+body.touring #app *,body.touring header *,body.touring .bg *{animation-play-state:paused!important}
 .dim{position:fixed;z-index:1;background:rgba(3,2,14,.82);pointer-events:none;transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1)}
 .tip{position:fixed;z-index:3;top:0;left:50%;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#15102e;border:1px solid rgba(0,229,255,.42);border-radius:20px;padding:14px 16px;box-shadow:0 20px 48px rgba(0,0,0,.65);pointer-events:auto;will-change:transform;transition:opacity .18s ease,transform .34s cubic-bezier(.4,0,.2,1)}
 .ttag{display:inline-block;background:linear-gradient(90deg,#ff2e93,#9b5cff);color:#fff;font-weight:800;font-size:.95rem;padding:8px 18px;border-radius:999px;margin-bottom:4px}
@@ -721,7 +722,7 @@ function tourOpen(k,arr){TOURKEY=k||'vb_tour';CURTOUR=arr||TOUR;TI=0;
   try{var mm=/[?&]step=(\d+)/.exec(location.search);if(mm)TI=Math.min(CURTOUR.length-1,+mm[1])}catch(e){}
   CURTOUR.forEach(function(t){try{var i=new Image();i.src=t.img||'tommy.png'}catch(e){}});
   tourRender()}
-function tourEnd(){TEL=null;
+function tourEnd(){TEL=null;try{document.body.classList.remove('touring')}catch(e){}
   try{localStorage.setItem(TOURKEY||'vb_tour','1')}catch(e){}
   const w=document.getElementById('tourwrap');if(w)w.remove();
 }
@@ -747,6 +748,7 @@ function paintTour(s,el){
   let w=document.getElementById('tourwrap');
   if(!w){
     w=document.createElement('div');w.id='tourwrap';w.className='tourwrap';
+    document.body.classList.add('touring');
     w.innerHTML='<div class="tourblock"></div><div class="dim" id="dimt"></div><div class="dim" id="dimb"></div><div class="dim" id="diml"></div><div class="dim" id="dimr"></div><div class="spot" id="spot"></div><div class="tip" id="tip"></div>';
     document.body.appendChild(w);
   }
