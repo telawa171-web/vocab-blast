@@ -1278,7 +1278,7 @@ function ctxShow(){
   app.innerHTML=topbar(Cx.i,Cx.list.length)+'<div class="hud"><span class="chip">🏆 '+Cx.score+'</span><span class="chip">محقق السياق</span></div>'
   +'<div class="q"><div class="ttag">اقرا الجملة، وبص على الكلمة الملوّنة</div>'
   +'<div class="snt en" style="text-align:center">'+sent+'</div>'
-  +'<p class="sub" style="margin-top:14px">إيه أقرب كلمة إنجليزي لنفس معنى <bdi class="cwx">'+esc(it.w)+'</bdi>؟</p>'
+  +'<p class="sub" style="margin-top:14px">إيه أقرب كلمة إنجليزي لنفس معنى <bdi class="cwx">'+esc(it.w)+'</bdi> ؟</p>'
   +'<div class="opts">'+opts.map(function(o){return '<button class="opt" data-act="cxopt" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div>'
   +'<div class="msg" id="cxm"></div></div>';
 }
