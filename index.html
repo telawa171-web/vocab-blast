@@ -502,6 +502,7 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 <style>
 .svgi{display:inline-flex;align-items:center;vertical-align:-.15em;margin-inline-end:.22em}
 .svgi svg{display:block}
+.m7{background-image:radial-gradient(130% 90% at 10% -14%,rgba(255,255,255,.26),rgba(255,255,255,0) 62%),radial-gradient(90% 80% at 108% 116%,rgba(0,0,0,.22),rgba(0,0,0,0) 60%),linear-gradient(150deg,#ff2e93 0%,#a12bff 50%,#2b7bff 100%)!important;box-shadow:0 26px 60px -22px rgba(0,0,0,.82),0 12px 40px -16px rgba(200,40,255,.6),inset 0 1px 0 rgba(255,255,255,.46)!important}
 .m6{background-image:radial-gradient(130% 90% at 10% -14%,rgba(255,255,255,.26),rgba(255,255,255,0) 62%),radial-gradient(90% 80% at 108% 116%,rgba(0,0,0,.22),rgba(0,0,0,0) 60%),linear-gradient(150deg,#00e5ff 0%,#2b7bff 45%,#8a2be2 100%)!important;box-shadow:0 26px 60px -22px rgba(0,0,0,.82),0 12px 40px -16px rgba(0,180,255,.6),inset 0 1px 0 rgba(255,255,255,.46)!important}
 .cwx{color:var(--yellow);font-weight:900}
 .cwt{display:inline-block;padding:1px 4px;border-radius:7px;cursor:pointer;transition:background .15s}
@@ -844,7 +845,7 @@ document.addEventListener('click',function(e){
   tourRender();
 },true);
 
-function home(){stopT();view='home';header();
+function home(){stopT();DUEL=null;view='home';header();
   const m=W.filter(isMastered).length,pct=Math.round(m/W.length*100);
   const chip=(act,v,cur,l)=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
   app.innerHTML=`
@@ -872,6 +873,7 @@ function home(){stopT();view='home';header();
     <div class="mode m1" data-act="start" data-m="prep"><div class="ic">🔗</div><h3>حروف الجر</h3><p>depend ___ ؟ اختار حرف الجر الصح لكل كلمة.</p></div>
     <div class="mode m2" data-act="start" data-m="gram"><div class="ic">📐</div><h3>قواعد</h3><p>أسئلة على القواعد اللي خدتوها، لكل قاعدة أسئلتها.</p></div>
     <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جمل طويلة فيها كلمات جديدة، تكتب ترجمتها والتصحيح بالمعنى.</p></div>
+    <div class="mode m7" data-act="start" data-m="duel"><div class="ic">🥊</div><h3>١ ضد ١</h3><p>تحدي بكود: صاحبك يلعب نفس الأسئلة وتشوفوا مين كسب.</p></div>
     <div class="mode m6" data-act="start" data-m="ctx"><div class="ic">🕵️</div><h3>محقق السياق</h3><p>كلمة غريبة في جملة: اختار معناها بالإنجليزي، وبعدين دوس على اللي عرّفك.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
@@ -909,6 +911,7 @@ function finish(o){stopT();const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=l
   const himg='tommy.png?v=97';
   app.innerHTML=`<div class="res q"><div class="reshero"><img src="${himg}" alt=""></div><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
+${duelHTML(o.score)}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
   ${o.missed.length?`<button class="btn pink" data-act="review">🎯 راجع أخطائي</button>`:''}<button class="btn ghost" data-act="home">🏠 الرئيسية</button></div></div>`}
 
@@ -1353,12 +1356,51 @@ function ctxClue(b){
   }
 }
 
-const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx};
+
+/* ===== ١ ضد ١: نفس الأسئلة بكود، من غير سيرفر ===== */
+let DUEL=null;
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seededShuffle(arr,rnd){const a=arr.slice(0);for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function duelWords(seed){return seededShuffle(W, mulberry32(hashSeed(seed))).slice(0,10)}
+function startDuel(){DUEL=null;view='duel';
+  app.innerHTML=topbar(0,1)+'<div class="q"><div class="ttag">🥊 ١ ضد ١</div>'
+   +'<p class="sub">العب ١٠ أسئلة، وبعدها هتاخد كود تبعته لصاحبك. هو يكتب الكود، يلعب نفس الأسئلة بالظبط، وكل واحد يشوف مين كسب.</p>'
+   +'<div class="acts" style="margin-top:16px"><button class="btn" data-act="duelnew">🥊 تحدي جديد</button></div>'
+   +'<input class="oinp" id="dcode" placeholder="عندك كود؟ اكتبه هنا" dir="ltr" style="text-align:center;margin-top:18px;letter-spacing:.1em">'
+   +'<div class="acts"><button class="btn ghost" data-act="dueljoin">دخول التحدي</button></div></div>'}
+function duelNew(){
+  let seed='';const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(let i=0;i<4;i++)seed+=CH[Math.floor(Math.random()*CH.length)];
+  DUEL={seed:seed,challenger:null};
+  startQuiz(duelWords(seed));
+}
+function duelJoin(){
+  const el=document.getElementById('dcode');
+  const v=((el&&el.value)||'').toUpperCase().replace(/\s/g,'');
+  const m=/^([A-Z0-9]{4})-(\d{1,3})$/.exec(v);
+  if(!m)return toast('الكود شكله مش صح — مثال: K7QP-84');
+  DUEL={seed:m[1],challenger:+m[2]};
+  startQuiz(duelWords(m[1]));
+}
+function duelHTML(score){
+  if(!DUEL)return '';
+  if(DUEL.challenger!=null){
+    const win=score>DUEL.challenger,tie=score===DUEL.challenger;
+    return '<div class="q onscr" style="margin-top:14px"><b style="font-size:1.15rem">'+(tie?'تعادل 🤝':win?'كسبت التحدي 🥊':'خسرت التحدي 💪')+'</b>'
+      +'<p class="sub" style="margin-top:6px">صاحبك جاب '+DUEL.challenger+' وانت جبت '+score+'</p></div>';
+  }
+  return '<div class="q onscr" style="margin-top:14px"><b style="font-size:1.15rem">ابعت الكود ده لصاحبك</b>'
+    +'<div class="snt en" style="text-align:center;font-size:1.45rem;letter-spacing:.14em;margin-top:10px">'+DUEL.seed+'-'+score+'</div>'
+    +'<p class="sub" style="margin-top:8px">هو يفتح «١ ضد ١» ويكتب الكود، ويلعب نفس الأسئلة، ويعرف مين كسب.</p></div>';
+}
+
+const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx,duel:startDuel};
 const actions={
   tour:()=>tourOpen('vb_tour_'+(OL&&OL.code?OL.code:'')),
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
-  start:t=>{stopT();starters[t.dataset.m]()},
+  start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
@@ -1366,7 +1408,7 @@ const actions={
   check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;if(Sp.hint>=1)return toast('التلميح حرف واحد بس');Sp.hint=1;$('#pat').textContent=pat(w,1)},
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
-  mpick:mPick,trcheck:trCheck,trskip:trSkip,cxopt:ctxOpt,cxclue:ctxClue};
+  mpick:mPick,trcheck:trCheck,trskip:trSkip,cxopt:ctxOpt,cxclue:ctxClue,duelnew:duelNew,dueljoin:duelJoin};
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('vb_theme',t)}catch(e){}
   var b=document.getElementById('themebtn');if(b)b.setAttribute('aria-label',t==='light'?'الوضع الليلي':'الوضع النهاري')}
 function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light')}
