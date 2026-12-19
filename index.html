@@ -2159,6 +2159,20 @@ async function ctxTab(code){
   <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: الجملة|الكلمة|المعنى الصح|غلط1|غلط2</p>
   <textarea class="oinp" id="cxb" dir="ltr" style="text-align:left;min-height:80px" placeholder="The exam was tough: only three passed.|tough|very difficult|very easy|very short"></textarea>
   <div class="acts"><button class="btn cyan" data-ob="bulkctx">استيراد</button></div></div>
+  <div class="q onscr"><h3>🤖 توليد أسئلة بالذكاء الاصطناعي</h3>
+  <input class="oinp" id="cxr" placeholder="الوحدة أو الموضوع (مثلاً Unit 2 - Health)" dir="ltr" style="text-align:left">
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <input class="oinp" id="cxn" type="number" value="10" min="1" max="30" placeholder="عدد الأسئلة">
+    <select class="oinp" id="cxl"><option value="سهل">سهل</option><option value="متوسط" selected>متوسط</option><option value="صعب">صعب</option><option value="صعب جداً">صعب جداً</option></select>
+  </div>
+  <textarea class="oinp" id="cxx" placeholder="كلمات أو ملاحظات (اختياري)"></textarea>
+  <label class="oinp" style="display:flex;align-items:center;gap:10px;cursor:pointer">
+    <span id="cxfn" style="flex:1;opacity:.75">مرجع من ملف (PDF أو صورة أو Word/Excel) — اختياري</span>
+    <span class="ochip" style="padding:6px 12px">📎 اختيار</span>
+    <input type="file" id="cxf" accept=".pdf,image/*,.docx,.xlsx,.txt,.csv" style="display:none" data-ob="cxfile">
+  </label>
+  <div class="acts"><button class="btn" data-ob="aigenctx">ولّد وأضف للتطبيق</button></div>
+  <div id="cxaist" class="sub" style="margin-top:8px"></div></div>
   <h3>الأسئلة (${items.length})</h3>
   <div class="wl">${items.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.w||'')}</small><b class="en" style="font-size:.82rem">${esc(String(g.s||'').slice(0,42))}</b><span class="a">${esc(g.syn||'')}</span><button class="ochip" data-ob="delctx" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
 }
@@ -2401,6 +2415,55 @@ const OB={
       await ctxTab(TC.code);
     }catch(e){note('تعذر الحذف: '+(e.code||e.message||e))}
   },
+  cxfile:b=>{
+    const inp=document.getElementById('cxf');
+    const f=inp&&inp.files&&inp.files[0];
+    const lbl=document.getElementById('cxfn');
+    if(lbl)lbl.textContent=f?f.name:'مرجع من ملف (PDF أو صورة أو Word/Excel) — اختياري';
+  },
+  aigenctx:async()=>{
+    const st=document.getElementById('cxaist');
+    const rule=(document.getElementById('cxr').value||'').trim();
+    const n=Math.max(1,Math.min(30,parseInt(document.getElementById('cxn').value,10)||10));
+    const lvl=document.getElementById('cxl').value;
+    const notes=(document.getElementById('cxx').value||'').trim();
+    const inp=document.getElementById('cxf');
+    const file=inp&&inp.files&&inp.files[0];
+    st.textContent='بيولّد '+n+' سؤال...';
+    let p='You are an experienced Egyptian English teacher writing "Context Detective" questions for first-year secondary students (age 15).\n';
+    p+='Each question: one short English sentence that contains a target word, then the target word itself, its correct meaning written in simple English, and two plausible but wrong English meanings.\n';
+    p+='Topic / unit: '+(rule||'general English')+'\nDifficulty: '+lvl+'\nNumber of questions: '+n+'\n';
+    if(notes)p+='Use these words or points: '+notes+'\n';
+    p+='Rules:\n- Sentence 8-18 words, natural, and it must contain the target word exactly as written.\n- The correct meaning and the two wrong ones are 1-3 simple English words, never Arabic.\n- The two wrong meanings must be believable for a student but clearly wrong in this sentence.\n- No two questions on the same word.\n- Never use a pipe character | inside any field.\n';
+    p+='Return ONLY a JSON array, no markdown: [{"s":"The exam was tough: only three passed.","w":"tough","m":"very difficult","b1":"very easy","b2":"very long"}].';
+    try{
+      let parts=[p];
+      if(file){
+        st.textContent='بيقرأ الملف...';
+        const ref=await CXREF(file);
+        if(ref&&ref.inline)parts=[{inlineData:ref.inline},p];
+        else if(ref&&ref.text)parts=[p+'\n\nReference material to take words and sentences from:\n'+ref.text.slice(0,60000)];
+      }
+      st.textContent='بيولّد '+n+' سؤال...';
+      const txt=await AIGEN.genMulti(parts,'auto');
+      if(!txt)throw new Error('الرد فاضي، جرّب تاني');
+      let arr;try{arr=JSON.parse(txt)}catch(e){const mm=txt.match(/\[[\s\S]*\]/);if(!mm)throw new Error('مش قادر أقرأ رد الموديل');arr=JSON.parse(mm[0])}
+      if(!Array.isArray(arr)||!arr.length)throw new Error('مفيش أسئلة في الرد');
+      const cl=v=>String(v==null?'':v).replace(/\|/g,'/').replace(/\s+/g,' ').trim();
+      const list=arr.map(q=>({s:cl(q.s),w:cl(q.w),syn:cl(q.m||q.syn),bad1:cl(q.b1),bad2:cl(q.b2)}))
+        .filter(q=>q.s&&q.w&&q.syn&&q.bad1&&q.bad2&&q.s.indexOf(q.w)>=0);
+      if(!list.length)throw new Error('مفيش أسئلة صالحة');
+      const f=await loadFB();
+      const col=f.db.collection('classes').doc(TC.code).collection('grammar');
+      const cur=await col.orderBy('n','desc').limit(1).get();
+      let k=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
+      const batch=f.db.batch();
+      list.forEach(function(q){batch.set(col.doc(),{k:'ctx',s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,n:k++})});
+      await batch.commit();
+      toast('تمت إضافة '+list.length+' سؤال ✅');
+      await ctxTab(TC.code);
+    }catch(e){st.textContent='خطأ: '+e.message}
+  },
   addgram:async()=>{
     const rule=document.getElementById('gr').value.trim();
     const q=document.getElementById('gq').value.trim();
@@ -2533,6 +2596,7 @@ const OB={
   }
 };
 document.addEventListener('click',e=>{if(!e.target.closest('#mdl')){const m=document.getElementById('mdlmenu');if(m)m.hidden=true;const w=document.getElementById('mdl');if(w)w.classList.remove('open')}},true);
+document.addEventListener('change',e=>{const fi=e.target&&e.target.id==='cxf'?e.target:null;if(fi)OB.cxfile(fi)});
 document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-oa]'),b=e.target.closest('[data-ob]');
   if(!a&&!b)return;
@@ -2612,6 +2676,49 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){
 
 <script type="module">
 const AISK='6LcJmkcuAAAAAB9oz1Q9ssiYX_HG3xzfXYY_J3yw';
+function b64(buf){let s='',b=new Uint8Array(buf),i=0;for(;i<b.length;i+=8192){s+=String.fromCharCode.apply(null,b.subarray(i,i+8192))}return btoa(s)}
+async function unzipText(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let out={};let i=0;
+  const find=sig,end=u8.length-4;
+  while(i<end){
+    if(dv.getUint32(i,true)===0x04034b50){
+      const method=dv.getUint16(i+8,true),csize=dv.getUint32(i+18,true);
+      const nlen=dv.getUint16(i+26,true),elen=dv.getUint16(i+28,true);
+      const name=new TextDecoder().decode(u8.subarray(i+30,i+30+nlen));
+      const start=i+30+nlen+elen;
+      const size=csize||0;
+      if(size&&(name.indexOf('word/document.xml')>=0||name.indexOf('xl/sharedStrings.xml')>=0||name.indexOf('xl/worksheets/sheet')>=0)){
+        const data=u8.subarray(start,start+size);
+        try{
+          if(method===0)out[name]=new TextDecoder().decode(data);
+          else{const ds=new DecompressionStream('deflate-raw');const blob=new Blob([data]);
+            const txt=await new Response(blob.stream().pipeThrough(ds)).text();out[name]=txt}
+        }catch(e){}
+      }
+      i=start+size;
+    }else i++;
+  }
+  let txt='';
+  Object.keys(out).forEach(function(k){
+    let x=out[k];
+    if(k.indexOf('document.xml')>=0){x=x.replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,' ')}
+    else{x=(x.match(/<t[^>]*>[^<]*<\/t>/g)||[]).map(function(t){return t.replace(/<[^>]+>/g,'')}).join(' ')}
+    txt+=x+'\n';
+  });
+  return txt.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+}
+window.CXREF=async function(file){
+  const t=file.type||'',nm=(file.name||'').toLowerCase();
+  if(t.indexOf('image/')===0||t==='application/pdf'||nm.endsWith('.pdf')){
+    const buf=await file.arrayBuffer();
+    return {inline:{mimeType:t||(nm.endsWith('.pdf')?'application/pdf':'image/jpeg'),data:b64(buf)}};
+  }
+  if(nm.endsWith('.docx')||nm.endsWith('.xlsx')){
+    const buf=await file.arrayBuffer();
+    return {text:await unzipText(buf)};
+  }
+  return {text:await file.text()};
+};
 let P=null;
 async function boot(){
   const b='https://www.gstatic.com/firebasejs/11.10.0/';
@@ -2627,6 +2734,27 @@ window.AIGEN={
   models:['auto','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'],
   label:function(id){return id==='auto'?'تلقائي - يختار الأفضل لوحده':id},
   ready:function(){if(!P)P=boot();return P},
+  genMulti:async function(parts,model){
+    const o=await window.AIGEN.ready();
+    const all=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'];
+    const auto=!model||model==='auto';
+    let order;if(auto){let best=null;try{best=localStorage.getItem('vb_gbest')}catch(e){}
+      order=best&&all.indexOf(best)>=0?[best].concat(all.filter(function(x){return x!==best})):all.slice();
+    }else{order=[model]}
+    let lastErr=null;
+    for(let i=0;i<order.length;i++){
+      const id=order[i];
+      try{
+        const m=o.AI.getGenerativeModel(o.ai,{model:id,generationConfig:{temperature:0.9,responseMimeType:'application/json'}});
+        const r=await m.generateContent(parts);
+        const t=r.response.text();
+        if(!t)throw new Error('الرد فاضي');
+        if(auto){try{localStorage.setItem('vb_gbest',id)}catch(e){}}
+        return t;
+      }catch(e){lastErr=e}
+    }
+    throw lastErr||new Error('مفيش موديل رد');
+  },
   gen:async function(prompt,model){
     const o=await window.AIGEN.ready();
     const all=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'];
