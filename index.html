@@ -1303,6 +1303,7 @@ const CTX=[
  {w:'cancel',s:'They had to cancel the match because of the heavy rain, so it will not be played.',syn:'call off',bad:['start again','win'],clue:'so it will not be played',why:'الماتش مش هيتلعب = اتلغى.'}
 ];
 let MYCTX=[];
+let DUELBANK=[];
 const Cx={list:[],i:0,score:0,ok:0,missed:[],step:0};
 function ctxRange(it){
   const at=it.s.indexOf(it.clue); if(at<0)return[0,0];
@@ -1374,7 +1375,10 @@ let DUEL=null;
 function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function seededShuffle(arr,rnd){const a=arr.slice(0);for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
-function duelWords(seed){return seededShuffle(W, mulberry32(hashSeed(seed))).slice(0,10)}
+function duelWords(seed){
+  const src=(DUELBANK&&DUELBANK.length>=10)?DUELBANK.map((q,i)=>({id:'d'+i,en:q.en,ar:q.ar,pos:q.pos||''})):W;
+  return seededShuffle(src, mulberry32(hashSeed(seed))).slice(0,10);
+}
 function startDuel(){DUEL=null;view='duel';
   app.innerHTML=topbar(0,1)+'<div class="q"><div class="ttag">🥊 ١ ضد ١</div>'
    +'<p class="sub">العب ١٠ أسئلة، وبعدها هتاخد كود تبعته لصاحبك. هو يكتب الكود، يلعب نفس الأسئلة بالظبط، وكل واحد يشوف مين كسب.</p>'
@@ -1883,6 +1887,8 @@ async function doJoin(){
       const cq=docs.filter(y=>y.k==='ctx'&&y.s&&y.w&&y.syn)
         .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean)}));
       localStorage.setItem('vb_c_'+d.classId,JSON.stringify(cq));MYCTX=cq;
+      const dq=docs.filter(y=>y.k==='duel'&&y.en&&y.ar).map(y=>({en:y.en,ar:y.ar,pos:y.pos||''}));
+      localStorage.setItem('vb_d_'+d.classId,JSON.stringify(dq));DUELBANK=dq;
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
@@ -1966,9 +1972,9 @@ async function classView(code,name,tab){
   TC={code,name,tab:(tab||'words')};view='class';tab=tab||'words';loadTinfo(code);
   app.innerHTML=`<div class="top"><button class="btn ghost sm" data-oa="panel">⬅</button><div class="prog"><i style="width:100%"></i></div><b data-ob="renclass" style="cursor:pointer" title="اضغط مرتين لتغيير اسم الفصل">${esc(name)}</b><button class="ochip" data-ob="rencls" data-c="${esc(code)}" data-n="${esc(name)}" title="تغيير اسم الفصل">✏️</button></div>
   <div class="row"><button class="chip ${tab==='students'?'on':''}" data-ob="tab" data-t="students">👥 الطلاب والأكواد</button><button class="chip ${tab==='words'?'on':''}" data-ob="tab" data-t="words">📝 الكلمات</button><button class="chip ${tab==='grammar'?'on':''}" data-ob="tab" data-t="grammar">📐 القواعد</button><button class="chip ${tab==='results'?'on':''}" data-ob="tab" data-t="results">📊 النتائج</button><button class="chip ${tab==='ana'?'on':''}" data-ob="tab" data-t="ana">📈 التحليل</button><button class="chip ${tab==='qs'?'on':''}" data-ob="tab" data-t="qs">✉️ الأسئلة</button>
-<button class="chip ${tab==='ctx'?'on':''}" data-ob="tab" data-t="ctx">🕵️ محقق السياق</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
+<button class="chip ${tab==='ctx'?'on':''}" data-ob="tab" data-t="ctx">🕵️ محقق السياق</button><button class="chip ${tab==='duel'?'on':''}" data-ob="tab" data-t="duel">🥊 ١ ضد ١</button><button class="chip" data-ob="tinfo">✍️ بيانات المدرس</button></div>
   <div id="tb">⏳</div><div id="sd"></div><div class="msg" id="jm"></div>`;
-  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):tab==='ctx'?await ctxTab(code):await resTab(code);
+  tab==='words'?await wordsTab(code):tab==='grammar'?await grammarTab(code):tab==='students'?await studentsTab(code):tab==='qs'?await qsTab(code):tab==='ana'?await anaTab(code):tab==='ctx'?await ctxTab(code):tab==='duel'?await duelTab(code):await resTab(code);
   setTimeout(function(){try{var k='vb_ttour_done';var force=/[?&]ttour=1/.test(location.search);
     if(force||!localStorage.getItem(k)){if(!document.getElementById('tourwrap'))tourOpen(k,TTOUR)}}catch(e){}},1500);
 }
@@ -2148,6 +2154,26 @@ async function deleteClass(code,name){
 }
 
 /* ---- لوحة المعلم: محقق السياق ---- */
+async function duelTab(code){
+  let bank=[],notes='';
+  try{
+    const f=await loadFB();
+    const s=await f.db.collection('classes').doc(code).collection('grammar').get();
+    const docs=s.docs.map(d=>({id:d.id,...d.data()}));
+    bank=docs.filter(x=>x.k==='duel');
+    const meta=docs.filter(x=>x.k==='duelmeta')[0];
+    notes=(meta&&meta.notes)||'';
+  }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>';return}
+  document.getElementById('tb').innerHTML=`
+  <div class="q onscr"><h3>🥊 أسئلة ١ ضد ١</h3>
+  <p class="sub">الأسئلة الجاهزة للتحدي: <b>${bank.length}</b></p>
+  <textarea class="oinp" id="dunotes" placeholder="ملاحظات للتجديد (اختياري) — مثلاً: ركّز على كلمات الوحدة التانية">${esc(notes)}</textarea>
+  <div class="acts"><button class="btn" data-ob="duelgen">تجديد الأسئلة</button></div>
+  <div id="dust" class="sub" style="margin-top:8px"></div></div>
+  <h3>الأسئلة (${bank.length})</h3>
+  <div class="wl">${bank.slice(0,80).map(q=>`<div class="wi"><b class="en" style="font-size:.82rem">${esc(q.en||'')}</b><span class="a">${esc(q.ar||'')}</span></div>`).join('')||'<p class="sub">مفيش أسئلة لسه — اضغط تجديد الأسئلة</p>'}</div>`;
+}
+
 async function ctxTab(code){
   let items=[];
   try{
@@ -2190,7 +2216,7 @@ async function grammarTab(code){
   try{
     const f=await loadFB();
     const s=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
-    const gs=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.k!=='ctx');
+    const gs=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.k);
     document.getElementById('tb').innerHTML=`
     <div class="q onscr"><h3>➕ سؤال جديد</h3>
     <input class="oinp" id="gr" placeholder="القاعدة (مثلاً Present Simple)">
@@ -2478,6 +2504,42 @@ const OB={
     }catch(e){st.textContent='خطأ: '+e.message}
     finally{if(btn)btn.disabled=false}
   },
+  duelgen:async()=>{
+    const st=document.getElementById('dust');
+    const notes=((document.getElementById('dunotes')||{}).value||'').trim();
+    const btn=document.querySelector('[data-ob="duelgen"]');
+    if(btn)btn.disabled=true;
+    aiBusy(st,'بيجدد الأسئلة');
+    try{
+      const f=await loadFB();
+      const col=f.db.collection('classes').doc(TC.code).collection('grammar');
+      const ws=await f.db.collection('classes').doc(TC.code).collection('words').get();
+      const seen={},list=[];
+      ws.docs.forEach(function(d){const w=d.data();
+        if(w&&w.en&&w.ar){const k=String(w.en).toLowerCase();if(!seen[k]){seen[k]=1;list.push({en:w.en,ar:w.ar,pos:w.pos||''})}}});
+      if(notes){
+        try{
+          const p='You are an experienced Egyptian English teacher. Produce 20 English vocabulary words with their short Arabic meaning, for first-year secondary students.\nNotes: '+notes+'\nRules: single words or short phrases, no duplicates, Arabic meaning 1-3 words, no pipes.\nReturn ONLY a JSON array: [{"en":"tough","ar":"صعب"}].';
+          const txt=await AIGEN.genMulti([p],'auto');
+          let arr=null;try{arr=JSON.parse(txt)}catch(e){const mm=txt&&txt.match(/\[[\s\S]*\]/);if(mm)arr=JSON.parse(mm[0])}
+          (arr||[]).forEach(function(q){const en=String(q.en||'').trim(),ar=String(q.ar||'').trim();
+            if(en&&ar&&!seen[en.toLowerCase()]){seen[en.toLowerCase()]=1;list.push({en:en,ar:ar,pos:''})}});
+        }catch(e){}
+      }
+      const all=await col.get();
+      const olds=all.docs.filter(function(d){const k=d.data().k;return k==='duel'||k==='duelmeta'});
+      let b=f.db.batch(),c=0;
+      for(const d of olds){b.delete(d.ref);if(++c>=400){await b.commit();b=f.db.batch();c=0}}
+      await b.commit();
+      let b2=f.db.batch(),c2=0,n=0;
+      for(const q of list){b2.set(col.doc(),{k:'duel',en:q.en,ar:q.ar,pos:q.pos,n:n++});if(++c2>=400){await b2.commit();b2=f.db.batch();c2=0}}
+      b2.set(col.doc(),{k:'duelmeta',notes:notes,n:0});
+      await b2.commit();
+      toast('تم تجديد '+list.length+' سؤال ✅');
+      await duelTab(TC.code);
+    }catch(e){if(st)st.textContent='خطأ: '+(e.code||e.message||e)}
+    finally{if(btn)btn.disabled=false}
+  },
   addgram:async()=>{
     const rule=document.getElementById('gr').value.trim();
     const q=document.getElementById('gq').value.trim();
@@ -2640,6 +2702,8 @@ async function loadWords(code){
       const cq=docs.filter(y=>y.k==='ctx'&&y.s&&y.w&&y.syn)
         .map(y=>({w:y.w,s:y.s,syn:y.syn,bad:[y.bad1||'',y.bad2||''].filter(Boolean)}));
       localStorage.setItem('vb_c_'+code,JSON.stringify(cq));MYCTX=cq;
+      const dq=docs.filter(y=>y.k==='duel'&&y.en&&y.ar).map(y=>({en:y.en,ar:y.ar,pos:y.pos||''}));
+      localStorage.setItem('vb_d_'+code,JSON.stringify(dq));DUELBANK=dq;
     }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
