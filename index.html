@@ -936,11 +936,15 @@ function flashNext(ok){const w=F.list[F.i];rec(w.id,ok);(ok?F.ok:F.no).push(w);o
 
 /* ============ الاختبار السريع ============ */
 let Q;
-function startQuiz(list){Q={list:(list||pool()).map(w=>{
-    const type=['en2ar','ar2en','listen'][Math.random()*3|0];
-    const c=shuffle(W.filter(x=>x.id!==w.id&&!ov(x,w)));
+function startQuiz(list){
+  const duel=typeof DUEL!=='undefined'&&DUEL&&DUEL.seed;
+  const rnd=duel?mulberry32(hashSeed(DUEL.seed+'|q')):Math.random;
+  const sh=a=>duel?seededShuffle(a,rnd):shuffle(a);
+  Q={list:(list||pool()).map(w=>{
+    const type=['en2ar','ar2en','listen'][rnd()*3|0];
+    const c=sh(W.filter(x=>x.id!==w.id&&!ov(x,w)));
     const d=[...c.filter(x=>x.pos===w.pos),...c.filter(x=>x.pos!==w.pos)].slice(0,3);
-    return {w,type,opts:shuffle([w,...d])}}),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
+    return {w,type,opts:sh([w,...d])}}),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
   view='quiz';quizShow()}
 function quizShow(){const q=Q.list[Q.i];if(!q)return finish({mode:'quiz',title:'⚡ انتهى الاختبار',score:Q.score,correct:Q.ok,total:Q.list.length,missed:Q.missed,best:Q.max,extra:'أطول سلسلة 🔥'+Q.max});
   Q.locked=false;Q.t=15;
