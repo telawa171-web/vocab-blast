@@ -801,7 +801,7 @@ function home(){stopT();view='home';header();
     <div class="mode m5" data-act="start" data-m="match"><div class="ic">🧩</div><h3>لعبة التوصيل</h3><p>طابق الكلمات بمعانيها بأسرع وقت ممكن.</p></div>
     <div class="mode m1" data-act="start" data-m="prep"><div class="ic">🔗</div><h3>حروف الجر</h3><p>depend ___ ؟ اختار حرف الجر الصح لكل كلمة.</p></div>
     <div class="mode m2" data-act="start" data-m="gram"><div class="ic">📐</div><h3>قواعد</h3><p>أسئلة على القواعد اللي خدتوها، لكل قاعدة أسئلتها.</p></div>
-    <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جملة إنجليزي تكتب ترجمتها بالعربي، والتصحيح بالمعنى مش بالحرف.</p></div>
+    <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جمل طويلة فيها كلمات جديدة، تكتب ترجمتها والتصحيح بالمعنى.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
@@ -1104,34 +1104,30 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
   return prev[n]}
 function sim(a,b){if(!a||!b)return 0;if(a===b)return 1;return 1-lev(a,b)/Math.max(a.length,b.length)}
 const SB=[
- {en:'I have an interview for a new job tomorrow morning.',ar:'عندي مقابلة على وظيفة جديدة بكرة الصبح',keys:[['مقابل','انترفيو','انترفيو'],['وظيف','شغل','جوب']]},
- {en:'You should update your profile before you apply for the job.',ar:'لازم تحدّث ملفك الشخصي قبل ما تقدم على الوظيفة',keys:[['حدث','جدد'],['ملف','بروفايل']]},
- {en:'The deadline for the application is next Sunday.',ar:'الموعد النهائي لتقديم الطلب يوم الأحد الجاي',keys:[['موعد','نهاي','اخر'],['طلب','استمار','ابليكيشن']]},
- {en:'She has a lot of experience in digital marketing.',ar:'عندها خبرة كبيرة في التسويق الرقمي',keys:[['خبر','تجرب'],['رقم','دجيتال','تسويق']]},
- {en:'My colleague helped me finish the report on time.',ar:'زميلي ساعدني أخلص التقرير في الوقت',keys:[['زميل'],['تقرير','ريبورت']]},
- {en:'He cancelled the meeting because of an emergency.',ar:'ألغى الاجتماع بسبب حالة طارئة',keys:[['لغ'],['طارئ','ظرف']]},
- {en:'Employers look for candidates with strong skills.',ar:'أصحاب العمل بيدوروا على مرشحين بمهارات قوية',keys:[['عمل','شرك'],['مرشح','متقدم'],['مهار','قدر']]},
- {en:'We need a clear strategy to face this challenge.',ar:'محتاجين خطة واضحة لمواجهة التحدي ده',keys:[['خط','استراتيجي','تخطيط'],['تحد','صعوب','مشكل']]},
- {en:'The job requires extensive knowledge of computer networks.',ar:'الوظيفة بتحتاج معرفة واسعة بشبكات الحاسوب',keys:[['واسع','شامل','كبير'],['شبك','نتورك']]},
- {en:'Please include your phone number in the application.',ar:'من فضلك ضيف رقم تليفونك في الطلب',keys:[['ضمن','ضيف','حط'],['رقم','تليفون','موبايل']]},
- {en:'The company launched a new platform last month.',ar:'الشركة أطلقت منصة جديدة الشهر اللي فات',keys:[['طلق','نزل'],['منص','بلاتفورم']]},
- {en:'Good communication is essential for teamwork.',ar:'التواصل الجيد ضروري للعمل الجماعي',keys:[['ضرور','مهم','اساسي'],['تواصل','اتصال']]},
- {en:'She maintains a good relationship with her customers.',ar:'بتحافظ على علاقة كويسة مع عملائها',keys:[['حافظ','استمر'],['علاق'],['عميل','زبون']]},
- {en:'The interview was tough, but I stayed calm.',ar:'المقابلة كانت صعبة بس فضلت هادي',keys:[['مقابل','انترفيو'],['صعب','شديد'],['هاد','ركز']]},
- {en:'You should highlight your strengths in the CV.',ar:'لازم تبرز نقاط قوتك في السيرة الذاتية',keys:[['برز','وضح','اظهر'],['قو']]},
- {en:'He landed a job at a big company after a long search.',ar:'حصل على وظيفة في شركة كبيرة بعد بحث طويل',keys:[['حصل','لقي','ظبط'],['وظيف','شغل'],['شرك','كومبني']]},
- {en:'The process takes about a dozen steps.',ar:'العملية بتاخد حوالي دستة خطوات',keys:[['عملي'],['دست','اتناشر','12']]},
- {en:'This method is uncommon in small companies.',ar:'الطريقة دي غير شائعة في الشركات الصغيرة',keys:[['طريق','اسلوب'],['شائع','منتشر','معروف']]},
- {en:'We attend a training session every week.',ar:'بنحضر جلسة تدريب كل أسبوع',keys:[['حضر'],['جلس','تدريب','كورس']]},
- {en:'The trend shows that more people work online now.',ar:'الاتجاه بيوضح إن ناس أكتر بتشتغل أونلاين دلوقتي',keys:[['اتجاه','ترند','موض'],['نترنت','اونلاين','نت']]},
- {en:'Success depends on hard work and good planning.',ar:'النجاح بيعتمد على العمل الجاد والتخطيط الجيد',keys:[['عتمد'],['عمل','اجتهاد'],['تخطيط','خط']]},
- {en:'She is interested in a career in computer networking.',ar:'هي مهتمة بمجال شبكات الحاسوب',keys:[['مهتم','يحب','عايز'],['شبك','نتورك']]},
- {en:'My father is good at solving difficult problems.',ar:'والدي جيد في حل المشاكل الصعبة',keys:[['جيد','شاطر','بارع'],['حل'],['صعب','مشكل']]},
- {en:'The manager asked me to modify the format of the report.',ar:'المدير طلب مني أعدّل تنسيق التقرير',keys:[['عدل','غير'],['تنسيق','شكل'],['تقرير']]},
- {en:'A personal profile gives employers a clear description of you.',ar:'الملف الشخصي بيدي أصحاب العمل وصف واضح عنك',keys:[['ملف','بروفايل'],['وصف','شرح','تعريف'],['عمل','شرك']]},
- {en:'The company will inform all candidates about the result.',ar:'الشركة هتخبر كل المرشحين بالنتيجة',keys:[['خبر','بلغ','قول'],['مرشح','متقدم'],['نتيج']]},
- {en:'Working under pressure is part of this job.',ar:'الشغل تحت ضغط جزء من الوظيفة دي',keys:[['ضغط'],['وظيف','شغل']]},
- {en:'The job seeker sent his details to multiple companies.',ar:'الباحث عن عمل بعت تفاصيله لشركات متعددة',keys:[['باحث','بيدور','يبحث'],['تفاصيل','بيانات','معلومات'],['شرك','متعدد','كتير']]}
+ {en:'Although the candidate had extensive experience, the employer asked him to update his profile and highlight the skills that made him different from the other applicants.',ar:'رغم إن المرشح كان عنده خبرة واسعة، صاحب العمل طلب منه يحدّث ملفه الشخصي ويبرز المهارات اللي خلتّه مختلف عن باقي المتقدمين',keys:[['مرشح','متقدم'],['خبر'],['حدث','ملف'],['مهار','مختلف']]},
+ {en:'The deadline was so tough that our team had to work under pressure for a dozen days, but we managed to launch the new platform on time.',ar:'الموعد النهائي كان صعب لدرجة إن فريقنا اشتغل تحت ضغط لمدة دستة أيام، بس قدرنا نطلق المنصة الجديدة في الوقت المحدد',keys:[['موعد','نهاي'],['ضغط'],['دست'],['طلق','منص']]},
+ {en:'Employers rarely trust a candidate whose profile looks uncommon, because they prefer someone who can maintain a clear relationship with customers and colleagues.',ar:'أصحاب العمل نادرًا ما يثقوا في مرشح ملفه شكله غريب، لأنهم بيفضلوا حد يقدر يحافظ على علاقة واضحة مع العملاء والزملاء',keys:[['عمل','شرك'],['مرشح'],['ملف'],['علاق','عميل']]},
+ {en:'If you want to qualify for this position, you should highlight your strengths and explain how you handled a difficult challenge in your former job.',ar:'لو عايز تتأهل للوظيفة دي، لازم تبرز نقاط قوتك وتشرح إزاي واجهت تحدي صعب في شغلك السابق',keys:[['تأهل','اهل'],['برز','قو'],['تحد','صعب'],['سابق','قبل']]},
+ {en:'The manager cancelled the training session at the last minute because an emergency at the main office required his presence there.',ar:'المدير ألغى جلسة التدريب في آخر لحظة لأن حالة طارئة في المكتب الرئيسي احتاجت وجوده هناك',keys:[['لغ','جلس'],['طارئ'],['مكتب','وجود','حضر']]},
+ {en:'A job seeker who sends the same application to multiple companies without personalizing it rarely lands an interview.',ar:'الباحث عن عمل اللي يبعت نفس الطلب لشركات كتير من غير ما يخصصه نادرًا ما يوصل لمقابلة',keys:[['باحث'],['طلب'],['شرك','متعدد'],['مقابل','انترفيو']]},
+ {en:'Although the trend shows that digital skills are essential, many candidates still ignore the importance of computer networking.',ar:'رغم إن الاتجاه بيوضح إن المهارات الرقمية ضرورية، لسه كتير من المرشحين بيتجاهلوا أهمية شبكات الحاسوب',keys:[['اتجاه'],['رقم','مهار'],['ضرور'],['مرشح','شبك']]},
+ {en:'The company will inform every candidate by email, so make sure your contact details are correct and your profile is up to date.',ar:'الشركة هتخبر كل مرشح بالإيميل، فاتأكد إن بيانات الاتصال صح وملفك محدّث',keys:[['خبر','ايميل'],['مرشح'],['بيانات','تفاصيل','ملف']]},
+ {en:'It is uncommon for a fresh graduate to lead a team, but with a clear strategy and long-term planning he can prove his strength.',ar:'من غير الشائع إن خريج جديد يقود فريق، بس بخطة واضحة وتخطيط بعيد المدى يقدر يثبت قوته',keys:[['شائع'],['يقود','قائد','قود'],['خط'],['قو']]},
+ {en:'The description of the job was detailed, yet it did not include the salary or the number of working hours.',ar:'وصف الوظيفة كان مفصّل، ومع ذلك مذكرش الراتب ولا عدد ساعات العمل',keys:[['وصف'],['فصل','تفاصيل'],['ضمن','ذكر'],['راتب','ساعات']]},
+ {en:'During the interview she maintained her calm and answered every tough question directly, which impressed the employer.',ar:'في المقابلة فضلت هادية وجاوبت على كل سؤال صعب بشكل مباشر، وده أثر في صاحب العمل',keys:[['مقابل','انترفيو'],['هاد','ركز'],['صعب'],['مباشر','عمل']]},
+ {en:'The team had to modify the format of the report several times before the deadline, but the result was worth the pressure.',ar:'الفريق اضطروا يعدلوا تنسيق التقرير كذا مرة قبل الموعد النهائي، بس النتيجة كانت تستاهل الضغط',keys:[['عدل','غير'],['تنسيق','تقرير'],['موعد','نهاي'],['ضغط']]},
+ {en:'A good colleague is someone who informs you about a problem early and helps you expand your skills instead of blaming you.',ar:'الزميل الكويس هو اللي يخبرك بالمشكلة بدري ويساعدك توسّع مهاراتك بدل ما يلومك',keys:[['زميل'],['خبر','مشكل'],['وسع','مهار'],['لوم','بدل']]},
+ {en:'Although the platform is public, only candidates with a relevant profile can read the detailed description of the job.',ar:'رغم إن المنصة عامة، بس المرشحين اللي عندهم ملف مرتبط بالوظيفة هم اللي يقدروا يقرأوا الوصف المفصل',keys:[['منص','عام'],['مرشح'],['ملف','مرتبط'],['وصف']]},
+ {en:'The employer asked about her long-term goals, and she explained that she wants to expand her experience in digital marketing.',ar:'صاحب العمل سألها عن أهدافها بعيدة المدى، وشرحت إنها عايزة توسّع خبرتها في التسويق الرقمي',keys:[['عمل','هدف','مدي'],['وسع','خبر'],['رقم','تسويق']]},
+ {en:'Since the process involves multiple steps, you should update your profile and keep a sample of your previous work ready.',ar:'بما إن العملية فيها خطوات متعددة، لازم تحدّث ملفك وتخلي عينة من شغلك السابق جاهزة',keys:[['عملي','خطو'],['متعدد'],['حدث','ملف'],['عينه','سابق']]},
+ {en:'He cancelled his application because the job description did not match his skills, and he preferred to wait for a better opportunity.',ar:'ألغى طلبه لأن وصف الوظيفة مش مطابق لمهاراته، وفضل يستنى فرصة أحسن',keys:[['لغ','طلب'],['وصف','مهار'],['فرص','ستني','انتظر']]},
+ {en:'The pressure was extensive, yet the team stayed clear-headed and finished the report before the deadline.',ar:'الضغط كان كبير، ومع كده الفريق فضل صافي الذهن وخلص التقرير قبل الموعد النهائي',keys:[['ضغط'],['صافي','هاد','ركز'],['تقرير'],['موعد','نهاي']]},
+ {en:'Candidates who can describe their strengths clearly and give a detailed example usually qualify for the second interview.',ar:'المرشحين اللي يقدروا يوصفوا نقاط قوتهم بوضوح ويدوا مثال مفصل عادة بيتأهلوا للمقابلة التانية',keys:[['مرشح'],['قو'],['مثال','مفصل'],['تأهل','مقابل']]},
+ {en:'The company launched a new service last month, and the trend shows that customers prefer a simple format with clear details.',ar:'الشركة أطلقت خدمة جديدة الشهر اللي فات، والاتجاه بيوضح إن العملاء بيفضلوا شكل بسيط بتفاصيل واضحة',keys:[['طلق','خدم'],['اتجاه'],['عميل'],['تفاصيل','شكل']]},
+ {en:'Many people believe that networking is uncommon, but it remains the strongest method to find a real opportunity.',ar:'كتير من الناس فاكرين إن الشبكات حاجة غير شائعة، بس لسه هي أقوى طريقة تلاقي بيها فرصة حقيقية',keys:[['شبك'],['شائع'],['طريق','منهج'],['فرص']]},
+ {en:'She maintained a good relationship with her former colleagues, which helped her land a better position later.',ar:'حافظت على علاقة كويسة مع زملائها السابقين، وده ساعدها إنها تلاقي وظيفة أحسن بعد كده',keys:[['حافظ','علاق'],['زميل','سابق'],['وظيف','منصب']]},
+ {en:'Before you send the application, read the description carefully and make sure it includes all the details the employer asked for.',ar:'قبل ما تبعت الطلب، اقرأ الوصف بتركيز واتأكد إنه فيه كل التفاصيل اللي صاحب العمل طلبها',keys:[['طلب'],['وصف','تفاصيل'],['عمل','ضمن']]},
+ {en:'The candidate looked calm during the interview, but he could not hide the pressure when the employer asked about his weakness.',ar:'المرشح كان شكله هادي في المقابلة، بس مقدرش يخبي الضغط لما صاحب العمل سأله عن نقطة ضعفه',keys:[['مرشح','مقابل'],['هاد','ركز'],['ضغط','خبي'],['عمل','ضعف']]}
 ];
 function trKeys(v,item){
   const u=arNorm(v);if(!u)return 0;
@@ -1160,7 +1156,7 @@ function trShow(){const w=TR.list[TR.i];
   if(!w)return finish({mode:'tr',title:'✍️ انتهى تدريب الترجمة',score:TR.score,correct:TR.ok,total:TR.list.length,missed:TR.missed});
   TR.done=false;
   app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><span class="chip">إنجليزي ← عربي</span></div>
-  <div class="q"><span class="tag">ترجم الجملة دي بالعربي بكلماتك</span>
+  <div class="q"><span class="tag">ترجم الجملة دي بالعربي، وفيها كلمات جديدة استنتج معناها من السياق</span>
   <div class="snt en">${esc(w.en)}</div>
   <textarea class="inp" id="trin" rows="3" style="margin-top:14px;resize:none" placeholder="اكتب الترجمة هنا..."></textarea>
   <div class="msg" id="msg">مش لازم حرفيًا، المهم توصل المعنى ✅</div></div>
