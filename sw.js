@@ -1,4 +1,4 @@
-const CACHE='vb87';
+const CACHE='vb88';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
