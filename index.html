@@ -692,10 +692,10 @@ function topbar(i,n){return `<div class="top"><button class="btn ghost sm" data-
 
 /* ============ الصفحة الرئيسية ============ */
 const TOUR=[
- {sel:'.stats',img:'tommy.png',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
- {sel:'.modes',img:'tommy.png',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
- {sel:'#scoperow',img:'tommy.png',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
- {sel:'.wl',img:'tommy.png',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
+ {sel:'.stats',img:'tommy.png?v=97',h:'أرقامك',b:'نسبة إتقانك، ونقاطك، وأطول سلسلة إجابات صح. بتطلع لوحدها كل ما تذاكر.'},
+ {sel:'.modes',img:'tommy.png?v=97',h:'أوضاع اللعب',b:'بطاقات الحفظ، اختبار سريع، إملاء، تسميع، توصيل، حروف جر، قواعد، وترجمة جمل. ابدأ بأي واحد.'},
+ {sel:'#scoperow',img:'tommy.png?v=97',h:'ظبط الجلسة',b:'اختار نوع الكلمات وعددها في الجولة.'},
+ {sel:'.wl',img:'tommy.png?v=97',h:'كل الكلمات',b:'كل كلمات الفصل هنا، واضغط على أي كلمة تسمع نطقها.'}
 ];
 let TI=0,TOURKEY='vb_tour';
 function tourOpen(k){TOURKEY=k||'vb_tour';TI=0;
@@ -740,7 +740,7 @@ function paintTour(s,el){
   tip.style.left='50%';tip.style.transform='translateX(-50%)';
   tip.style.opacity='0';
   setTimeout(function(){
-    tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png')+'" alt="">'+
+    tip.innerHTML='<img class="tommy" src="'+(s.img||'tommy.png?v=97')+'" alt="">'+
       '<div class="tipin"><div class="tipstep">'+(TI+1)+' / '+TOUR.length+'</div>'+
       '<div class="tiph">'+s.h+'</div><div class="tipb">'+s.b+'</div>'+
       '<div class="tipacts"><button class="btn sm" data-tour="next">'+(TI<TOUR.length-1?'التالي':'خلصنا')+'</button>'+
@@ -825,7 +825,7 @@ function finish(o){stopT();const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=l
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
-  const himg='tommy.png';
+  const himg='tommy.png?v=97';
   app.innerHTML=`<div class="res q"><div class="reshero"><img src="${himg}" alt=""></div><h2>${o.title}</h2><div class="score">${o.score}</div><p>نقطة XP • الدقة ${acc}% (${o.correct}/${o.total})${o.extra?' • '+o.extra:''}</p><h2>${msg}</h2>${UP?`<div class="q onscr" style="margin:10px 0"><b style="font-size:1.25rem">🎉 وصلت للمستوى ${UP.n} — ${UP.emoji} ${UP.name}!</b></div>`:''}<div class="cheer">${cheer()}</div>
   ${o.missed.length?`<h3 style="text-align:right">كلمات تحتاج مراجعة (${o.missed.length}):</h3>`+o.missed.map(w=>`<div class="miss"><b class="en">${w.en}</b><span>${w.ar}</span><button class="spk" data-act="speak" data-t="${w.en}">🔊</button></div>`).join(''):'<h3>ما غلطت في أي كلمة! 👑</h3>'}
 <div class="acts" style="margin-top:18px"><button class="btn" data-act="start" data-m="${o.mode}">🔁 إعادة</button>
