@@ -502,6 +502,11 @@ html[data-theme="light"] .mdlbtn .ic{color:#0090b8}
 <style>
 .svgi{display:inline-flex;align-items:center;vertical-align:-.15em;margin-inline-end:.22em}
 .svgi svg{display:block}
+.m6{background-image:radial-gradient(130% 90% at 10% -14%,rgba(255,255,255,.26),rgba(255,255,255,0) 62%),radial-gradient(90% 80% at 108% 116%,rgba(0,0,0,.22),rgba(0,0,0,0) 60%),linear-gradient(150deg,#00e5ff 0%,#2b7bff 45%,#8a2be2 100%)!important;box-shadow:0 26px 60px -22px rgba(0,0,0,.82),0 12px 40px -16px rgba(0,180,255,.6),inset 0 1px 0 rgba(255,255,255,.46)!important}
+.cwx{color:var(--yellow);font-weight:900}
+.cwt{display:inline-block;padding:1px 4px;border-radius:7px;cursor:pointer;transition:background .15s}
+.cwt.hit{background:rgba(182,255,0,.28);box-shadow:0 0 0 1px rgba(182,255,0,.5) inset}
+.cwt.miss{background:rgba(255,59,59,.22)}
 .tourwrap{position:fixed;inset:0;z-index:150;pointer-events:none}
 .tourblock{position:fixed;inset:0;z-index:0;pointer-events:auto;background:transparent}
 .spot{position:fixed;z-index:2;border-radius:18px;border:2px solid rgba(0,229,255,.95);box-shadow:0 0 24px rgba(0,229,255,.55);transition:left .36s cubic-bezier(.4,0,.2,1),top .36s cubic-bezier(.4,0,.2,1),width .36s cubic-bezier(.4,0,.2,1),height .36s cubic-bezier(.4,0,.2,1);pointer-events:none}
@@ -837,6 +842,7 @@ function home(){stopT();view='home';header();
     <div class="mode m1" data-act="start" data-m="prep"><div class="ic">🔗</div><h3>حروف الجر</h3><p>depend ___ ؟ اختار حرف الجر الصح لكل كلمة.</p></div>
     <div class="mode m2" data-act="start" data-m="gram"><div class="ic">📐</div><h3>قواعد</h3><p>أسئلة على القواعد اللي خدتوها، لكل قاعدة أسئلتها.</p></div>
     <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جمل طويلة فيها كلمات جديدة، تكتب ترجمتها والتصحيح بالمعنى.</p></div>
+    <div class="mode m6" data-act="start" data-m="ctx"><div class="ic">🕵️</div><h3>محقق السياق</h3><p>كلمة غريبة في جملة: اختار معناها بالإنجليزي، وبعدين دوس على اللي عرّفك.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
@@ -1229,7 +1235,95 @@ function trCheck(){
 }
 function trSkip(){const w=TR.list[TR.i];if(!TR.done){TR.missed.push(w);rec(w.id,false)}TR.i++;trShow()}
 
-const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr};
+
+/* ===== محقق السياق: كلمة غريبة في جملة، تختار معناها بالإنجليزي، وتدوس على اللي عرّفك ===== */
+const CTX=[
+ {w:'attend',s:'Every student must attend the morning meeting; nobody is allowed to miss it.',syn:'be present at',bad:['miss','organize'],clue:'nobody is allowed to miss it',why:'الجملة بتقول ممنوع تغيب عنها، يبقى معناها إنك تكون موجود.'},
+ {w:'deadline',s:'The deadline is Friday, so the report must be finished before then.',syn:'the final date',bad:['the first page','the main idea'],clue:'must be finished before then',why:'«لازم تخلص قبل كده» معناها إن فيه آخر يوم محدد.'},
+ {w:'candidate',s:'She is the strongest candidate, so the manager will probably choose her for the job.',syn:'a person being considered',bad:['a customer','an employer'],clue:'will probably choose her for the job',why:'اللي بيتختار للوظيفة هو اللي تحت الاختيار.'},
+ {w:'maintain',s:'He maintains the machines: he checks them every week and fixes them when they break.',syn:'keep in good condition',bad:['sell quickly','design from scratch'],clue:'checks them every week and fixes them',why:'الفحص والصيانة معناها يحافظ عليها شغالة.'},
+ {w:'expand',s:'The company plans to expand next year by opening five new offices in other cities.',syn:'grow bigger',bad:['close down','lower the prices'],clue:'opening five new offices',why:'فتح فروع جديدة = كبر واتوسّع.'},
+ {w:'modify',s:'We had to modify the plan: we changed the date and added two extra steps.',syn:'change',bad:['copy','cancel'],clue:'we changed the date and added two extra steps',why:'«غيرنا التاريخ وزودنا خطوتين» دي هي التعديل.'},
+ {w:'essential',s:'Water is essential; you cannot live more than a few days without it.',syn:'completely necessary',bad:['expensive','optional'],clue:'you cannot live more than a few days without it',why:'حاجة من غيرها مش ممكن تعيش = ضرورية.'},
+ {w:'relevant',s:'Only relevant experience counts here, so do not write about your hobbies.',syn:'connected to the job',bad:['very long','paid'],clue:'do not write about your hobbies',why:'لما يستبعد الهوايات، يبقى عايز اللي له علاقة بالشغل.'},
+ {w:'tough',s:'The exam was tough: only three students out of forty passed.',syn:'very difficult',bad:['very short','very easy'],clue:'only three students out of forty passed',why:'٣ من ٤٠ بس نجحوا = الامتحان كان صعب.'},
+ {w:'emergency',s:'Call this number in an emergency, for example if there is a fire or someone is hurt.',syn:'a dangerous sudden situation',bad:['a normal working day','a weekly meeting'],clue:'if there is a fire or someone is hurt',why:'حريق أو حد متعور = حالة خطرة مفاجئة.'},
+ {w:'opportunity',s:'This job is a great opportunity: it lets you learn new skills and earn more.',syn:'a good chance',bad:['a hard problem','a long delay'],clue:'it lets you learn new skills and earn more',why:'حاجة بتفتحلك مكسب جديد = فرصة.'},
+ {w:'pressure',s:'He works under a lot of pressure; he has to finish ten reports every day.',syn:'stress from too many demands',bad:['quiet free time','good luck'],clue:'he has to finish ten reports every day',why:'عشر تقارير كل يوم = ضغط شغل.'},
+ {w:'update',s:'Please update your profile whenever your phone number or address changes.',syn:'make it current',bad:['delete it forever','print it twice'],clue:'whenever your phone number or address changes',why:'لما حاجة تتغير، بتحدّث بياناتك عشان تبقى صح.'},
+ {w:'involve',s:'The job involves travel, so you will be away from home ten days a month.',syn:'include as a part',bad:['refuse','forget'],clue:'you will be away from home ten days a month',why:'السفر جزء من الشغل = الشغل بيشمله.'},
+ {w:'highlight',s:'In your CV, highlight your best skills and make them easy to see at the top.',syn:'make it stand out',bad:['hide it carefully','translate it'],clue:'make them easy to see at the top',why:'تخليها سهلة تشوفها فوق = تبرزها.'},
+ {w:'former',s:'My former manager works somewhere else now; I left that job two years ago.',syn:'previous',bad:['future','favourite'],clue:'I left that job two years ago',why:'اللي سبت شغله يبقى المدير السابق.'},
+ {w:'extensive',s:'She has extensive experience: she has worked in six countries over twenty years.',syn:'very wide and large',bad:['very small','very new'],clue:'she has worked in six countries over twenty years',why:'٢٠ سنة و٦ دول = خبرة واسعة.'},
+ {w:'qualify',s:'You qualify for the job if you have a degree and two years of experience.',syn:'meet the requirements',bad:['apply late','refuse the offer'],clue:'if you have a degree and two years of experience',why:'لو عندك الشروط المطلوبة يبقى انت مؤهل.'},
+ {w:'seeker',s:'A job seeker is someone who is looking for work and sending his CV to companies.',syn:'a person looking for work',bad:['a person who hires','a person who trains'],clue:'looking for work and sending his CV',why:'بيبعت السي في ويدور على شغل = باحث عن عمل.'},
+ {w:'cancel',s:'They had to cancel the match because of the heavy rain, so it will not be played.',syn:'call off',bad:['start again','win'],clue:'so it will not be played',why:'الماتش مش هيتلعب = اتلغى.'}
+];
+const Cx={list:[],i:0,score:0,ok:0,missed:[],step:0};
+function ctxRange(it){
+  const at=it.s.indexOf(it.clue); if(at<0)return[0,0];
+  const before=it.s.slice(0,at).trim();
+  const start=before?before.split(/\s+/).length:0;
+  const n=it.clue.trim().split(/\s+/).length;
+  return [start,start+n-1];
+}
+function startCtx(){const all=shuffle(CTX.slice(0));Cx.list=all.slice(0,Math.min(all.length,6));
+  Cx.i=0;Cx.score=0;Cx.ok=0;Cx.missed=[];view='ctx';ctxShow()}
+function ctxShow(){
+  const it=Cx.list[Cx.i];
+  if(!it)return finish({mode:'ctx',title:'🕵️ محقق السياق',score:Cx.score,correct:Cx.ok,total:Cx.list.length,missed:Cx.missed});
+  Cx.step=0;
+  const opts=shuffle([it.syn,it.bad[0],it.bad[1]]);
+  const sent=esc(it.s).replace(new RegExp('\\b'+it.w+'\\b','i'),'<b class="cwx">'+esc(it.w)+'</b>');
+  app.innerHTML=topbar(Cx.i,Cx.list.length)+'<div class="hud"><span class="chip">🏆 '+Cx.score+'</span><span class="chip">محقق السياق</span></div>'
+  +'<div class="q"><div class="ttag">اقرا الجملة، وبص على الكلمة الملوّنة</div>'
+  +'<div class="snt en" style="text-align:center">'+sent+'</div>'
+  +'<p class="sub" style="margin-top:14px">إيه أقرب كلمة إنجليزي لنفس معنى <b class="cwx">'+esc(it.w)+'</b>؟</p>'
+  +'<div class="opts">'+opts.map(function(o){return '<button class="opt" data-act="cxopt" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div>'
+  +'<div class="msg" id="cxm"></div></div>';
+}
+function ctxOpt(b){
+  const it=Cx.list[Cx.i];if(Cx.step>0)return;
+  const v=b.dataset.v,good=v===it.syn;
+  Cx.step=1;
+  document.querySelectorAll('.opt').forEach(function(o){o.classList.add(o.dataset.v===it.syn?'good':'bad')});
+  const wid=(W.filter(function(x){return x.en===it.w})[0]||{}).id;
+  if(good){Cx.score+=10;Cx.ok++;sOK();if(wid!=null)rec(wid,true);
+    document.getElementById('cxm').innerHTML='<span style="color:var(--lime)">صح! +10</span><div class="sub" style="margin-top:6px">دلوقتي دوس على الجزء اللي في الجملة اللي عرّفك المعنى.</div>';
+    setTimeout(ctxCluePhase,700);
+  }else{
+    Cx.missed.push({en:it.w,ar:it.why});sBAD();if(wid!=null)rec(wid,false);
+    document.getElementById('cxm').innerHTML='<span style="color:var(--pink)">أقرب معنى هو: <b>'+esc(it.syn)+'</b></span><div class="sub" style="margin-top:6px">'+esc(it.why)+'</div>';
+    setTimeout(function(){Cx.i++;ctxShow()},2200);
+  }
+}
+function ctxCluePhase(){
+  const it=Cx.list[Cx.i];
+  const toks=it.s.split(/\s+/);
+  const box=document.querySelector('.snt');
+  if(!box)return;
+  box.innerHTML=toks.map(function(t,i){return '<span class="cwt" data-act="cxclue" data-i="'+i+'">'+esc(t)+'</span>'}).join(' ');
+  const p=document.querySelector('.q .sub');
+  if(p)p.innerHTML='دوس على الجزء اللي عرّفك المعنى.';
+  const m=document.getElementById('cxm');if(m)m.innerHTML='';
+}
+function ctxClue(b){
+  const it=Cx.list[Cx.i],i=+b.dataset.i,rg=ctxRange(it);
+  document.querySelectorAll('.cwt').forEach(function(t){t.classList.remove('hit','miss')});
+  const ok=i>=rg[0]&&i<=rg[1];
+  if(ok){b.classList.add('hit');Cx.score+=5;sOK();
+    const m=document.getElementById('cxm');if(m)m.innerHTML='<span style="color:var(--lime)">+5</span><div class="sub" style="margin-top:6px">'+esc(it.why)+'</div>';
+    setTimeout(function(){Cx.i++;ctxShow()},1600);
+  }else{
+    b.classList.add('miss');
+    const r=document.querySelectorAll('.cwt');
+    for(let k=rg[0];k<=rg[1];k++)if(r[k])r[k].classList.add('hit');
+    const m=document.getElementById('cxm');if(m)m.innerHTML='<span class="sub">الجزء اللي بيفرق هو المضوّي. '+esc(it.why)+'</span>';
+    setTimeout(function(){Cx.i++;ctxShow()},2400);
+  }
+}
+
+const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx};
 const actions={
   tour:()=>tourOpen('vb_tour_'+(OL&&OL.code?OL.code:'')),
   home,mute:()=>{S.mute=!S.mute;save();header()},
@@ -1242,7 +1336,7 @@ const actions={
   check:spCheck,hint:()=>{const w=Sp.list[Sp.i];if(Sp.done)return;if(Sp.hint>=1)return toast('التلميح حرف واحد بس');Sp.hint=1;$('#pat').textContent=pat(w,1)},
   spskip:()=>{spReveal()},
   mic:sayListen,sayreveal:sayReveal,saynext:()=>{if(!R.done){R.done=true;R.missed.push(R.list[R.i]);rec(R.list[R.i].id,false)}R.i++;sayShow()},
-  mpick:mPick,trcheck:trCheck,trskip:trSkip};
+  mpick:mPick,trcheck:trCheck,trskip:trSkip,cxopt:ctxOpt,cxclue:ctxClue};
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('vb_theme',t)}catch(e){}
   var b=document.getElementById('themebtn');if(b)b.setAttribute('aria-label',t==='light'?'الوضع الليلي':'الوضع النهاري')}
 function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light')}
