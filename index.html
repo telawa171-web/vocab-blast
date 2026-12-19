@@ -2143,18 +2143,16 @@ async function ctxTab(code){
   }catch(e){document.getElementById('tb').innerHTML='<p class="sub">تعذر التحميل: '+esc(e.code||e.message||e)+'</p>';return}
   document.getElementById('tb').innerHTML=`
   <div class="q onscr"><h3>➕ سؤال محقق السياق</h3>
-  <p class="sub">اكتب الجملة والكلمة المطلوبة والاختيارات. «الجزء اللي عرّفك» لازم يكون موجود في الجملة حرفيًا، وهو اللي الطالب هيدوس عليه.</p>
+  <p class="sub">اكتب الجملة والكلمة المطلوبة والمعنى الصح واختيارين غلط. خلاص كده.</p>
   <textarea class="oinp" id="cxs" placeholder="الجملة بالإنجليزي" dir="ltr" style="text-align:left;min-height:70px"></textarea>
   <input class="oinp" id="cxw" placeholder="الكلمة المطلوبة (زي ما هي في الجملة)" dir="ltr" style="text-align:left">
   <input class="oinp" id="cxsyn" placeholder="المعنى الصح بالإنجليزي" dir="ltr" style="text-align:left">
   <input class="oinp" id="cxb1" placeholder="اختيار غلط 1" dir="ltr" style="text-align:left">
   <input class="oinp" id="cxb2" placeholder="اختيار غلط 2" dir="ltr" style="text-align:left">
-  <input class="oinp" id="cxcl" placeholder="الجزء اللي عرّفك (من الجملة)" dir="ltr" style="text-align:left">
-  <input class="oinp" id="cxwhy" placeholder="ليه الجزء ده هو اللي يوضّح المعنى (بالعربي)">
   <div class="acts"><button class="btn" data-ob="addctx">إضافة</button></div>
   <div id="cxst" class="sub" style="margin-top:8px"></div></div>
-  <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: الجملة|الكلمة|المعنى الصح|غلط1|غلط2|الجزء اللي عرّفك|الشرح</p>
-  <textarea class="oinp" id="cxb" dir="ltr" style="text-align:left;min-height:80px" placeholder="The exam was tough: only three passed.|tough|very difficult|very easy|very short|only three passed|٣ من ٤٠ بس نجحوا"></textarea>
+  <div class="q onscr"><h3>📥 إضافة مجموعة</h3><p class="sub">سطر لكل سؤال: الجملة|الكلمة|المعنى الصح|غلط1|غلط2</p>
+  <textarea class="oinp" id="cxb" dir="ltr" style="text-align:left;min-height:80px" placeholder="The exam was tough: only three passed.|tough|very difficult|very easy|very short"></textarea>
   <div class="acts"><button class="btn cyan" data-ob="bulkctx">استيراد</button></div></div>
   <h3>الأسئلة (${items.length})</h3>
   <div class="wl">${items.map(g=>`<div class="wi"><small style="opacity:.8">${esc(g.w||'')}</small><b class="en" style="font-size:.82rem">${esc(String(g.s||'').slice(0,42))}</b><span class="a">${esc(g.syn||'')}</span><button class="ochip" data-ob="delctx" data-i="${esc(g.id)}">🗑️</button></div>`).join('')||'<p class="sub">مفيش أسئلة لسه</p>'}</div>`;
@@ -2356,17 +2354,16 @@ const OB={
   },
   addctx:async()=>{
     const g=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
-    const s=g('cxs'),w=g('cxw'),syn=g('cxsyn'),b1=g('cxb1'),b2=g('cxb2'),cl=g('cxcl'),why=g('cxwhy');
+    const s=g('cxs'),w=g('cxw'),syn=g('cxsyn'),b1=g('cxb1'),b2=g('cxb2');
     const st=document.getElementById('cxst');
     if(!s||!w||!syn||!b1||!b2){if(st)st.innerHTML='<span style="color:var(--pink)">لازم الجملة والكلمة والمعنى واختيارين غلط</span>';return}
     if(s.indexOf(w)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الكلمة «'+esc(w)+'» مش موجودة في الجملة زي ما كتبتها</span>';return}
-    if(cl&&s.indexOf(cl)<0){if(st)st.innerHTML='<span style="color:var(--pink)">الجزء اللي عرّفك لازم يكون منقول من الجملة حرفيًا</span>';return}
     try{
       const f=await loadFB();
       const col=f.db.collection('classes').doc(TC.code).collection('ctx');
       const cur=await col.orderBy('n','desc').limit(1).get();
       const n=cur.docs.length?(cur.docs[0].data().n||0)+1:0;
-      await col.add({s,w,syn,bad1:b1,bad2:b2,clue:cl,why, n:n, ts:Date.now()});
+      await col.add({s,w,syn,bad1:b1,bad2:b2,clue:'',why:'',n:n,ts:Date.now()});
       toast('تمت الإضافة ✅');await ctxTab(TC.code);
     }catch(e){if(st)st.innerHTML='<span style="color:var(--pink)">تعذر الحفظ: '+esc(e.code||e.message||e)+'</span>'}
   },
