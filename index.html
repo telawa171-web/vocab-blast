@@ -188,6 +188,11 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:60}
 .ochip.icn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;line-height:1}
 .ochip.icn svg{display:block;opacity:.92}
 .ochip.icn:active svg{transform:scale(.92)}
+.skillrow{margin-top:10px}
+.skillrow .lbl{display:flex;justify-content:space-between;font-size:.85rem;opacity:.85;margin-bottom:6px}
+.skillrow .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
+.skillrow .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff2e93,#9b5cff)}
+.skillrow .bar.lime i{background:linear-gradient(90deg,#b6ff00,#00e5ff)}
 .kvrow{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-size:.92rem}
 .kvrow b{opacity:.65;font-weight:600;min-width:96px}
 .kvrow span{flex:1;text-align:start}
@@ -712,8 +717,13 @@ const misList=()=>Object.keys(S.mis||{}).map(function(k){return {id:+k,m:S.mis[k
 const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}
   try{eloUpdate(W[id],ok)}catch(e){}
   try{trackMis(id,ok)}catch(e){}
+  try{S.ms=S.ms||{};const mm=S.ms[id]=S.ms[id]||{};const k=(typeof view!=='undefined'&&view)?view:'x';mm[k]=mm[k]||{s:0,o:0};mm[k].s++;if(ok)mm[k].o++}catch(e){}
   const r=SRS(id),now=Date.now();
-  if(ok){r.n=(r.n||0)+1;r.ivl=IVLS[Math.min(r.n-1,IVLS.length-1)];r.due=now+r.ivl*864e5}
+  if(ok){r.n=(r.n||0)+1;
+    const badRate=p.seen?p.bad/p.seen:0;
+    const ease=Math.max(1.25,1.9-0.7*badRate);
+    r.ivl=Math.max(1,Math.min(120,Math.round((r.ivl||1)*ease)));
+    r.due=now+r.ivl*864e5}
   else{r.n=0;r.ivl=1;r.due=now+864e5}
   save()};
 const wordN=n=>n===1?'كلمة واحدة':n===2?'كلمتان':(n>=3&&n<=10)?(n+' كلمات'):(n+' كلمة');
@@ -951,10 +961,52 @@ function wordScreen(w){
     ${w.deriv?row('مشتقات',chips(w.deriv)):''}
     ${w.ex?row('مثال',`<span class="en" dir="ltr" style="text-align:left">${esc(w.ex)}</span>`):''}
   </div>
+  ${(()=>{const ms=(S.ms&&S.ms[w.id])||{};const ks=Object.keys(ms);if(!ks.length)return '';
+    return '<div class="q onscr"><h3>إتقانك حسب التمرين</h3>'+ks.map(function(k){const v=ms[k];const pct=Math.round((v.o||0)/Math.max(1,v.s||1)*100);
+      return '<div class="skillrow"><div class="lbl"><span>'+esc(SKILL[k]||k)+'</span><span>'+pct+'%</span></div><div class="bar '+(pct>=70?'lime':'')+'"><i style="width:'+pct+'%"></i></div></div>'}).join('')+'</div>'})()}
   <div class="q onscr"><h3>حالتك مع الكلمة</h3>
     <div class="wchips"><span>${st}</span><span>ظهرت ${p.seen||0} مرة</span><span>صح ${p.ok||0}</span><span>غلط ${p.bad||0}</span>${dchip}</div>
     <div class="acts" style="margin-top:12px"><button class="btn" data-act="drill" data-i="${w.id}">درّبني عليها ⚡</button></div>
   </div>`;
+}
+
+let RQ=null;
+function richPool(){return W.filter(function(w){return w.def&&w.syn})}
+function startRich(){
+  const pool=richPool();
+  if(pool.length<4)return toast('لوحة المعلم لسه مجهزتش بيانات الكلمات (تعريف ومرادفات)');
+  const n=Math.min(cfg.count||10,pool.length);
+  const list=shuffle(pool.slice(0)).slice(0,n).map(function(w){
+    const kinds=['def','syn'];
+    if(w.ant&&w.ant!=='-')kinds.push('ant');
+    return {w:w,kind:kinds[Math.random()*kinds.length|0]};
+  });
+  RQ={list:list,i:0,score:0,ok:0,missed:[]};
+  view='rich';richShow();
+}
+function richShow(){
+  const q=RQ.list[RQ.i];
+  if(!q)return finish({mode:'rich',title:'🧠 انتهى تدريب المعاني',score:RQ.score,correct:RQ.ok,total:RQ.list.length,missed:RQ.missed});
+  const w=q.w,others=shuffle(W.filter(function(x){return x.id!==w.id&&(q.kind!=='syn'||x.syn)&&(q.kind!=='ant'||(x.ant&&x.ant!=='-'))}));
+  let prompt='',correct='',opts=[];
+  if(q.kind==='def'){prompt=w.def;correct=w.en;opts=[w.en].concat(others.slice(0,3).map(function(x){return x.en}))}
+  else if(q.kind==='syn'){prompt=w.en;correct=w.syn;opts=[w.syn].concat(others.slice(0,3).map(function(x){return x.syn}))}
+  else{prompt=w.en;correct=w.ant;opts=[w.ant].concat(others.slice(0,3).map(function(x){return x.ant}))}
+  opts=shuffle(opts);
+  const hint=q.kind==='def'?'أنهي كلمة معناها كده؟':(q.kind==='syn'?'إيه أقرب مرادف للكلمة دي؟':'إيه عكس الكلمة دي؟');
+  app.innerHTML=topbar(RQ.i,RQ.list.length)+`<div class="hud"><span class="chip">🏆 ${RQ.score}</span></div>
+  <div class="q"><span class="tag">${hint}</span><div class="big ${q.kind==='def'?'':'en'}" ${q.kind==='def'?'dir="ltr" style="text-align:left;font-size:1.15rem"':'style="font-size:1.5rem"'}>${esc(prompt)}</div></div>
+  <div class="opts">${opts.map(function(o,i){return '<button class="opt" data-act="richopt" data-v="'+esc(o)+'"><kbd>'+(i+1)+'</kbd><span class="en">'+esc(o)+'</span></button>'}).join('')}</div>`;
+  RQ.cur={correct:correct,answered:false,w:w};
+}
+function richOpt(b){
+  if(!RQ||!RQ.cur||RQ.cur.answered)return;
+  RQ.cur.answered=true;
+  const v=b.dataset.v,ok=(v===RQ.cur.correct);
+  const all=[].slice.call(document.querySelectorAll('.opt'));
+  all.forEach(function(el){if(el.dataset.v===RQ.cur.correct)el.classList.add('good')});
+  if(ok){RQ.ok++;RQ.score+=10;sOK()}else{b.classList.add('bad');RQ.missed.push(RQ.cur.w);rec(RQ.cur.w.id,false);sBAD()}
+  setTimeout(function(){RQ.i++;richShow()},ok?700:1400);
 }
 
 function misScreen(){
@@ -987,6 +1039,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
   </div>
   ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const n=missionWords().length,d=missionDone();return '<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.12rem">🎯 مهمة اليوم</b><div class="sub" style="margin:4px 0 0">'+(d?'خلصتها النهاردة 👏 تقدر تعيدها لو حبيت':(wordN(n)+' مختارة لك: مراجعة + نقط ضعف + كلمات جديدة'))+'</div></div><button class="btn '+(d?'ghost':'yellow')+' sm" data-act="mission">'+(d?'أعيدها':'ابدأ')+'</button></div></div>'})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   ${(()=>{const n=misList().length;return n?`<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem">📕 دفتر الأخطاء</b><div class="sub" style="margin:4px 0 0">${n===1?'كلمة واحدة غلطت فيها':(n===2?'كلمتين غلطت فيهم':(n+' كلمات غلطت فيهم'))} — راجعهم قبل ما يتراكموا</div></div><button class="btn pink sm" data-act="misopen">افتح</button></div>`:''})()}
+  ${(()=>{const st=S.streak||{};return st.n?`<div class="wchips" style="margin-top:10px"><span>🔥 سلسلة ${st.n} ${st.n===1?'يوم':(st.n===2?'يومين':(st.n+' أيام'))}</span>${st.last===new Date().toDateString()?'<span>لعبت النهاردة ✅</span>':''}</div>`:''})()}
   <div class="row" id="scoperow"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -1005,6 +1058,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
     <div class="mode m3" data-act="start" data-m="tr"><div class="ic">✍️</div><h3>ترجمة جمل</h3><p>جمل طويلة فيها كلمات جديدة، تكتب ترجمتها والتصحيح بالمعنى.</p></div>
     <div class="mode m7" data-act="start" data-m="duel"><div class="ic">🥊</div><h3>١ ضد ١</h3><p>تحدي بكود: صاحبك يلعب نفس الأسئلة وتشوفوا مين كسب.</p></div>
     <div class="mode m6" data-act="start" data-m="ctx"><div class="ic">🕵️</div><h3>محقق السياق</h3><p>كلمة غريبة في جملة: اختار معناها بالإنجليزي، وبعدين دوس على اللي عرّفك.</p></div>
+    <div class="mode m4" data-act="start" data-m="rich"><div class="ic">🧠</div><h3>مرادفات وتعريفات</h3><p>تعريف إنجليزي، مرادف، ومضاد — من بيانات الكلمات اللي المعلم جهّزها.</p></div>
   </div>
   <h2 style="margin-top:34px">📚 كل الكلمات</h2>
   <input class="srch" id="q" placeholder="🔍 ابحث بالإنجليزي أو العربي..." autocomplete="off">
@@ -1035,6 +1089,13 @@ function cheer(){
   return CHEERS[Math.abs(h+S.games*7)%CHEERS.length];
 }
 function finish(o){stopT();
+  try{
+    const t=new Date();const today=t.toDateString();
+    const y=new Date(t.getTime()-864e5).toDateString();
+    const st=S.streak||{n:0,last:''};
+    if(st.last!==today){st.n=(st.last===y)?(st.n||0)+1:1;st.last=today}
+    S.streak=st;save();
+  }catch(e){}
   if(MISSION){MISSION=false;S.mission={day:new Date().toDateString(),n:o.total||0};save()}
   if(DUEL){duelUnwatch();try{duelPush(true)}catch(e){}}const M0=W.filter(isMastered).length;S.xp+=o.score;const M1=W.filter(isMastered).length;const L0=lvlOf(M0),L1=lvlOf(M1);const UP=L1.cur.n>L0.cur.n?L1.cur:null;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
   const acc=o.total?Math.round(o.correct/o.total*100):0;
@@ -1351,6 +1412,15 @@ const SB=[
  {en:'Before you send the application, read the description carefully and make sure it includes all the details the employer asked for.',ar:'قبل ما تبعت الطلب، اقرأ الوصف بتركيز واتأكد إنه فيه كل التفاصيل اللي صاحب العمل طلبها',keys:[['طلب'],['وصف','تفاصيل'],['عمل','ضمن']]},
  {en:'The candidate looked calm during the interview, but he could not hide the pressure when the employer asked about his weakness.',ar:'المرشح كان شكله هادي في المقابلة، بس مقدرش يخبي الضغط لما صاحب العمل سأله عن نقطة ضعفه',keys:[['مرشح','مقابل'],['هاد','ركز'],['ضغط','خبي'],['عمل','ضعف']]}
 ];
+function enCover(v,item){
+  const clean=x=>String(x||'').toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
+  const u=clean(v);if(!u)return 0;
+  const mt=clean(item.en).split(' ').filter(function(t){return t.length>2});
+  if(!mt.length)return 0;
+  const ut=u.split(' ');
+  let hit=0;mt.forEach(function(t){if(ut.indexOf(t)>=0)hit++});
+  return hit/mt.length;
+}
 function trCover(v,item){
   const u=arNorm(v||''),groups=(item.keys||[]).map(g=>Array.isArray(g)?g:[g]).filter(g=>g.length);
   const hit=[],miss=[];
@@ -1397,10 +1467,11 @@ function startTr(){const all=shuffle(SB.slice(0));const n=Math.min(all.length,cf
 function trShow(){const w=TR.list[TR.i];
   if(!w)return finish({mode:'tr',title:'✍️ انتهى تدريب الترجمة',score:TR.score,correct:TR.ok,total:TR.list.length,missed:TR.missed});
   TR.done=false;
-  app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><span class="chip">إنجليزي ← عربي</span></div>
-  <div class="q"><div class="ttag">ترجم الجملة دي بالعربي</div>
-  <div class="snt en">${esc(w.en)}</div>
-  <textarea class="inp" id="trin" rows="3" style="margin-top:14px;resize:none" placeholder="اكتب ترجمتك هنا..."></textarea>
+  const dir=TR.dir||'en2ar';
+  app.innerHTML=topbar(TR.i,TR.list.length)+`<div class="hud"><span class="chip">🏆 ${TR.score}</span><button class="chip" data-act="trdir">${dir==='en2ar'?'إنجليزي ← عربي':'عربي ← إنجليزي'} 🔄</button></div>
+  <div class="q"><div class="ttag">${dir==='en2ar'?'ترجم الجملة دي بالعربي':'ترجم الجملة دي للإنجليزي'}</div>
+  <div class="snt ${dir==='en2ar'?'en':''}" ${dir==='en2ar'?'':'dir="rtl"'}>${esc(dir==='en2ar'?w.en:w.ar)}</div>
+  <textarea class="inp" id="trin" rows="3" dir="${dir==='en2ar'?'rtl':'ltr'}" style="margin-top:14px;resize:none" placeholder="${dir==='en2ar'?'اكتب ترجمتك بالعربي...':'Write your English translation...'}"></textarea>
   <div class="msg" id="msg">فيه كلمة جديدة؟ خمّنها من الجملة، مش لازم كل كلمة 😉</div></div>
   <div class="acts"><button class="btn" data-act="trcheck" id="tchk">✔ صحّح (Enter)</button><button class="btn ghost" data-act="trskip">⏭ تخطي</button></div>`;
   setTimeout(()=>{const t=$('#trin');if(t)t.focus()},60)}
@@ -1408,16 +1479,17 @@ function trCheck(){
   if(TR.done){TR.i++;return trShow()}
   const w=TR.list[TR.i],v=($('#trin')||{}).value||'';
   if(!v.trim())return toast('اكتب إجابتك الأول');
-  const sc=trKeys(v,w),pass=sc>=0.7,near=!pass&&sc>=0.5;
-  const ans=esc(w.ar);
+  const dir=TR.dir||'en2ar';
+  const sc=(dir==='en2ar')?trKeys(v,w):enCover(v,w),pass=sc>=0.7,near=!pass&&sc>=0.5;
+  const ans=esc(dir==='en2ar'?w.ar:w.en);
   if(pass||near){
     TR.done=true;const pts=pass?15:9;TR.score+=pts;TR.ok++;recS(w.id,true);sOK();
-    $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>')+trCovHTML(v,w);
+    $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>')+(dir==='en2ar'?trCovHTML(v,w):'');
     $('#tchk').textContent='التالي ➜';
     setTimeout(()=>{if(view==='tr'&&TR.done&&TR.list[TR.i]===w){TR.i++;trShow()}},pass?950:1900);
   }else{
     TR.done=true;TR.missed.push(w);recS(w.id,false);sBAD();
-    $('#msg').innerHTML='<span style="color:var(--pink)">الإجابة الصح: <b>'+ans+'</b></span>'+trCovHTML(v,w);
+    $('#msg').innerHTML='<span style="color:var(--pink)">الإجابة الصح: <b>'+ans+'</b></span>'+(dir==='en2ar'?trCovHTML(v,w):'');
     $('#tchk').textContent='التالي ➜';
   }
 }
@@ -1647,14 +1719,15 @@ function duelHTML(score){
     +'<p class="sub" style="margin-top:8px">هو يفتح «١ ضد ١» ويكتب الكود، ويلعب نفس الأسئلة، ويعرف مين كسب.</p></div>';
 }
 
-const starters={flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx,duel:startDuel};
+const starters={rich:startRich,flash:startFlash,quiz:()=>startQuiz(),spell:startSpell,say:startSay,match:startMatch,prep:startPrep,gram:startGram,tr:startTr,ctx:startCtx,duel:startDuel};
 const actions={
   tour:()=>tourOpen('vb_tour2_'+(OL&&OL.code?OL.code:'')),
   home,mute:()=>{S.mute=!S.mute;save();header()},
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
-  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),
+  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),richopt:b=>richOpt(b),
+  trdir:()=>{TR.dir=(TR.dir==='en2ar')?'ar2en':'en2ar';trShow()},
   word:b=>wordScreen(W[+b.dataset.i]),
   drill:b=>{const w=W[+b.dataset.i];if(w)startQuiz([w])},
   speak:t=>speak(t.dataset.t),
