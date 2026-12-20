@@ -653,7 +653,19 @@ const POS={n:'اسم',v:'فعل',adj:'صفة',adv:'ظرف',conj:'حرف ربط',
 
 /* ============ أدوات ============ */
 const KEY='vocabblast_v1';
-let S=JSON.parse(localStorage.getItem(KEY)||'{}');S.p=S.p||{};S.xp=S.xp||0;S.best=S.best||0;
+function stateKey(){
+  try{
+    const o=(typeof OL!=='undefined'&&OL&&OL.code)?OL:null;
+    return o?(KEY+'_'+(o.classId||o.code)+'-'+o.code):(KEY+'_guest');
+  }catch(e){return KEY+'_guest'}
+}
+function loadState(){
+  const k=stateKey();
+  let raw=localStorage.getItem(k);
+  if(!raw){const old=localStorage.getItem(KEY);if(old){raw=old;try{localStorage.setItem(k,old)}catch(e){}}}
+  S=JSON.parse(raw||'{}');S.p=S.p||{};S.xp=S.xp||0;S.best=S.best||0;
+}
+let S={};loadState();
 const LEVELS=[
  {n:1,name:'برونز',emoji:'🥉',min:0},
  {n:2,name:'سيلفر',emoji:'🥈',min:10},
@@ -665,7 +677,7 @@ const LEVELS=[
  {n:8,name:'كونكرر',emoji:'🏆',min:118}
 ];
 function lvlOf(mc){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(mc>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>localStorage.setItem(stateKey(),JSON.stringify(S));
 const $=s=>document.querySelector(s);const app=$('#app');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ov=(a,b)=>a.parts.some(p=>b.parts.includes(p));
@@ -673,8 +685,24 @@ const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'');
 const P=id=>S.p[id]||(S.p[id]={seen:0,ok:0,bad:0,s:0});
 const SRS=id=>{S.srs=S.srs||{};return S.srs[id]||(S.srs[id]={due:0,n:0,ivl:0})};
 const IVLS=[1,3,7,14,30,60];
+const SKILL={flash:'بطاقات',quiz:'اختبار',spell:'إملاء',say:'تسميع',match:'توصيل',prep:'حروف جر',gram:'قواعد',tr:'ترجمة',ctx:'محقق السياق',duel:'١ ضد ١'};
+function trackMis(id,ok){
+  S.mis=S.mis||{};
+  const today=new Date().toDateString();
+  if(!ok){
+    const m=S.mis[id]||(S.mis[id]={n:0,first:Date.now(),last:0,okDays:[]});
+    m.n++;m.last=Date.now();m.mode=(typeof view!=='undefined'?view:'');
+    m.okDays=(m.okDays||[]).filter(function(d){return d!==today});
+  }else if(S.mis[id]){
+    const m=S.mis[id];m.okDays=m.okDays||[];
+    if(m.okDays.indexOf(today)<0)m.okDays.push(today);
+    if(m.okDays.length>=2)delete S.mis[id];
+  }
+}
+const misList=()=>Object.keys(S.mis||{}).map(function(k){return {id:+k,m:S.mis[k],w:W[+k]}}).filter(function(x){return x.w}).sort(function(a,b){return b.m.n-a.m.n});
 const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=0}
   try{eloUpdate(W[id],ok)}catch(e){}
+  try{trackMis(id,ok)}catch(e){}
   const r=SRS(id),now=Date.now();
   if(ok){r.n=(r.n||0)+1;r.ivl=IVLS[Math.min(r.n-1,IVLS.length-1)];r.due=now+r.ivl*864e5}
   else{r.n=0;r.ivl=1;r.due=now+864e5}
@@ -873,6 +901,23 @@ document.addEventListener('click',function(e){
   tourRender();
 },true);
 
+function misScreen(){
+  view='mis';stopT();header();
+  const list=misList();
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:100%"></i></div><b>دفتر الأخطاء</b></div>
+  <h1 class="hero" style="font-size:1.5rem">📕 دفتر الأخطاء</h1>
+  <p class="sub">كل كلمة غلطت فيها بتفضل هنا لحد ما تجاوبها صح في يومين مختلفين.${list.length?'':' مفيش ولا كلمة — نضيف 👏'}</p>
+  ${list.length?`<div class="acts" style="margin:14px 0"><button class="btn" data-act="misgo">راجعهم دلوقتي (${list.length})</button></div>`:''}
+  <div class="wl">${list.map(function(x){
+    const skill=SKILL[x.m.mode]||'تمرين';
+    return `<div class="wi"><b class="en">${esc(x.w.en)}</b><span class="a">${esc(x.w.ar)}</span><small style="opacity:.6">${esc(skill)} • غلط ${x.m.n} ${x.m.n===1?'مرة':'مرات'}</small></div>`;
+  }).join('')}</div>`;
+}
+function startMis(){
+  const list=misList().map(function(x){return x.w});
+  if(!list.length)return toast('دفتر الأخطاء فاضي 👏');
+  startQuiz(shuffle(list));
+}
 function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
   const m=W.filter(isMastered).length,pct=Math.round(m/W.length*100);
   const chip=(act,v,cur,l)=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
@@ -885,6 +930,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
     <div class="stat"><b style="color:var(--pink)">🔥 ${S.best}</b><small>أفضل سلسلة صحيحة</small></div>
   </div>
   ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const d=dueWords();return d.length?'<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem"><span class="svgi" style="color:var(--yellow)">'+SVG_REPEAT+'</span> مراجعة النهاردة</b><div class="sub" style="margin:4px 0 0">'+dueTxt(d.length)+'</div></div><button class="btn yellow sm" data-act="reviewdue">ابدأ</button></div>':''})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
+  ${(()=>{const n=misList().length;return n?`<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem">📕 دفتر الأخطاء</b><div class="sub" style="margin:4px 0 0">${n===1?'كلمة واحدة غلطت فيها':(n===2?'كلمتين غلطت فيهم':(n+' كلمات غلطت فيهم'))} — راجعهم قبل ما يتراكموا</div></div><button class="btn pink sm" data-act="misopen">افتح</button></div>`:''})()}
   <div class="row" id="scoperow"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -933,7 +979,7 @@ function cheer(){
   return CHEERS[Math.abs(h+S.games*7)%CHEERS.length];
 }
 function finish(o){stopT();
-  if(DUEL){duelUnwatch();try{duelPush(true)}catch(e){}}const XP0=S.xp;S.xp+=o.score;const L0=lvlOf(XP0),L1=lvlOf(S.xp);const UP=L1.cur.n>L0.cur.n?L1.cur:null;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
+  if(DUEL){duelUnwatch();try{duelPush(true)}catch(e){}}const M0=W.filter(isMastered).length;S.xp+=o.score;const M1=W.filter(isMastered).length;const L0=lvlOf(M0),L1=lvlOf(M1);const UP=L1.cur.n>L0.cur.n?L1.cur:null;if(o.best)S.best=Math.max(S.best,o.best);save();header();LAST=o;view='result';
   const acc=o.total?Math.round(o.correct/o.total*100):0;
   const msg=acc>=90?'أسطوري! 🔥':acc>=70?'ممتاز! 💪':acc>=50?'جيد، كمّل! ⚡':'لا تيأس، كرر المحاولة 🚀';
   if(acc>=70)confetti();
@@ -1256,6 +1302,8 @@ function trKeys(v,item){
   groups.forEach(g=>{if(g.some(k=>{const kk=arNorm(k);return kk&&u.indexOf(kk)>=0}))hit++});
   return hit/groups.length;
 }
+SB.forEach(function(x,i){if(!x.id)x.id='s'+i});
+const recS=(id,ok)=>{S.sb=S.sb||{};const r=S.sb[id]||(S.sb[id]={seen:0,ok:0,bad:0});r.seen++;ok?r.ok++:r.bad++;save()};
 function trGrade(v,item,dir){
   if(dir==='en2ar'){
     const u=arNorm(v),m=arNorm(item.ar);if(!u)return 0;if(u===m)return 1;
@@ -1291,12 +1339,12 @@ function trCheck(){
   const sc=trKeys(v,w),pass=sc>=0.7,near=!pass&&sc>=0.5;
   const ans=esc(w.ar);
   if(pass||near){
-    TR.done=true;const pts=pass?15:9;TR.score+=pts;TR.ok++;rec(w.id,true);sOK();
+    TR.done=true;const pts=pass?15:9;TR.score+=pts;TR.ok++;recS(w.id,true);sOK();
     $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>');
     $('#tchk').textContent='التالي ➜';
     setTimeout(()=>{if(view==='tr'&&TR.done&&TR.list[TR.i]===w){TR.i++;trShow()}},pass?950:1900);
   }else{
-    TR.done=true;TR.missed.push(w);rec(w.id,false);sBAD();
+    TR.done=true;TR.missed.push(w);recS(w.id,false);sBAD();
     $('#msg').innerHTML='<span style="color:var(--pink)">الإجابة الصح: <b>'+ans+'</b></span>';
     $('#tchk').textContent='التالي ➜';
   }
@@ -1534,6 +1582,7 @@ const actions={
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
+  misopen:()=>misScreen(),misgo:()=>startMis(),
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
   opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),gnext:()=>{GR.i++;gramShow()},
@@ -2008,7 +2057,7 @@ async function doJoin(){
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
-    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();setAndroidClass();
+    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();setAndroidClass();loadState();header();
     toast('أهلاً '+d.name+' 👋');home();
   }catch(e){note('حصل خطأ: '+(e.code||e.message||e))}
 }
@@ -2449,7 +2498,7 @@ const OA={
   tlogout:async()=>{try{const f=await loadFB();await f.auth.signOut()}catch(e){}T=false;TC=null;applyTinfo({});setWords(DEFAULT);home()},
   tryapp:async()=>{if(TC)await loadWords(TC.code);home()},
   sync:async()=>{await loadWords(OL.classId||OL.code);toast('تم تحديث الكلمات ✅');home()},
-  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){try{sessionSend('out')}catch(e){}SID=null;OL={};saveOL();applyTinfo({});setWords(DEFAULT);home()}},
+  leave:()=>{if(confirm('تسجيل الخروج من الفصل؟')){try{sessionSend('out')}catch(e){}SID=null;OL={};saveOL();applyTinfo({});setWords(DEFAULT);loadState();home()}},
   ask:()=>askScreen(),doask:()=>doAsk(),notif:()=>askNotif(),me:()=>meScreen(),saveme:()=>doSaveMe(),myreply:()=>checkReply(true),chat:()=>chatScreen(),sendchat:()=>sendChat(),
   hiderep:()=>{window.LASTREPLY=null;try{localStorage.removeItem('vb_lastreply')}catch(e){};home()},
   getapp:()=>{try{var u=location.origin+location.pathname+'VocabBlast.apk';window.open(u,'_blank')}catch(e){}}
