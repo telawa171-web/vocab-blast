@@ -719,12 +719,21 @@ const rec=(id,ok)=>{const p=P(id);p.seen++;if(ok){p.ok++;p.s++}else{p.bad++;p.s=
   try{trackMis(id,ok)}catch(e){}
   try{S.ms=S.ms||{};const mm=S.ms[id]=S.ms[id]||{};const k=(typeof view!=='undefined'&&view)?view:'x';mm[k]=mm[k]||{s:0,o:0};mm[k].s++;if(ok)mm[k].o++}catch(e){}
   const r=SRS(id),now=Date.now();
-  if(ok){r.n=(r.n||0)+1;
-    const badRate=p.seen?p.bad/p.seen:0;
-    const ease=Math.max(1.25,1.9-0.7*badRate);
-    r.ivl=Math.max(1,Math.min(120,Math.round((r.ivl||1)*ease)));
-    r.due=now+r.ivl*864e5}
-  else{r.n=0;r.ivl=1;r.due=now+864e5}
+  S.mem=S.mem||{};
+  const mm=S.mem[id]||(S.mem[id]={S:1,D:5,last:0,reps:0,lapses:0});
+  const el=mm.last?(now-mm.last)/864e5:0;
+  const R=mm.last?Math.exp(-el/(mm.S>0?mm.S:0.5)):0;
+  if(ok){
+    mm.D=Math.max(1,mm.D-0.15);
+    mm.S=Math.max(0.8,mm.S*(1+(1.9-0.12*mm.D)*(1-R)));
+    mm.reps=(mm.reps||0)+1;
+  }else{
+    mm.D=Math.min(10,mm.D+0.9);
+    mm.S=Math.max(0.5,mm.S*0.35);
+    mm.lapses=(mm.lapses||0)+1;mm.reps=0;
+  }
+  mm.last=now;
+  r.n=mm.reps;r.ivl=Math.max(1,Math.min(180,Math.round(mm.S)));r.due=now+r.ivl*864e5;
   save()};
 const wordN=n=>n===1?'كلمة واحدة':n===2?'كلمتان':(n>=3&&n<=10)?(n+' كلمات'):(n+' كلمة');
 const dueTxt=n=>n===1?'كلمة واحدة مستحقة للمراجعة':n===2?'كلمتان مستحقتان للمراجعة':(n>=3&&n<=10)?(n+' كلمات مستحقة للمراجعة'):(n+' كلمة مستحقة للمراجعة');
@@ -1066,6 +1075,26 @@ function richOpt(b){
   setTimeout(function(){RQ.i++;richShow()},ok?700:1400);
 }
 
+function mapScreen(){
+  view='map';stopT();header();
+  const lessons=LESSONS();
+  const rows=lessons.map(function(l){
+    const ws=W.filter(function(w){return (w.lesson||'1')===l});
+    const m=ws.filter(isMastered).length;
+    const pct=ws.length?Math.round(m/ws.length*100):0;
+    return {l:l,n:ws.length,m:m,pct:pct};
+  });
+  const all=W.length?Math.round(W.filter(isMastered).length/W.length*100):0;
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:100%"></i></div><b>خريطة التقدم</b></div>
+  <h1 class="hero" style="font-size:1.5rem">🗺️ خريطة تقدمك</h1>
+  <p class="sub">إتقانك في كل درس على حدة. إتقان = ٣ إجابات صح متتالية على الكلمة.</p>
+  <div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><b>الفصل كله</b><span class="sub">${all}%</span></div>
+  <div class="skillrow"><div class="bar ${all>=70?'lime':''}"><i style="width:${all}%"></i></div></div></div>
+  <div class="q onscr">${rows.map(function(r){
+    return '<div class="skillrow"><div class="lbl"><span>درس '+esc(r.l)+' <small style="opacity:.6">('+r.m+'/'+r.n+')</small></span><span>'+r.pct+'%</span></div><div class="bar '+(r.pct>=70?'lime':'')+'"><i style="width:'+r.pct+'%"></i></div></div>';
+  }).join('')||'<p class="sub">مفيش دروس لسه</p>'}</div>`;
+}
+
 function misScreen(){
   view='mis';stopT();header();
   const list=misList();
@@ -1096,7 +1125,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
   </div>
   ${(()=>{const L=lvlOf(m);const pct2=L.next?Math.max(4,Math.min(100,Math.round((m-L.cur.min)/(L.next.min-L.cur.min)*100))):100;const t=L.next?('فاضل '+wordN(L.next.min-m)+' متقنة وتوصل '+L.next.emoji+' '+L.next.name):'وصلت لأعلى مستوى في التطبيق 👑';return `${(()=>{const n=missionWords().length,d=missionDone();return '<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.12rem">🎯 مهمة اليوم</b><div class="sub" style="margin:4px 0 0">'+(d?'خلصتها النهاردة 👏 تقدر تعيدها لو حبيت':(wordN(n)+' مختارة لك: مراجعة + نقط ضعف + كلمات جديدة'))+'</div></div><button class="btn '+(d?'ghost':'yellow')+' sm" data-act="mission">'+(d?'أعيدها':'ابدأ')+'</button></div></div>'})()}<div class="q onscr" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem"><span class="mdc" style="margin-inline-end:6px">${medal(L.cur.n)}</span>${L.cur.name}</b><span class="sub">مستوى ${L.cur.n}</span></div><div class="prog" style="margin-top:10px"><i style="width:${pct2}%"></i></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`})()}
   ${(()=>{const n=misList().length;return n?`<div class="q" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:1.05rem">📕 دفتر الأخطاء</b><div class="sub" style="margin:4px 0 0">${n===1?'كلمة واحدة غلطت فيها':(n===2?'كلمتين غلطت فيهم':(n+' كلمات غلطت فيهم'))} — راجعهم قبل ما يتراكموا</div></div><button class="btn pink sm" data-act="misopen">افتح</button></div>`:''})()}
-  ${(()=>{const st=S.streak||{};return st.n?`<div class="wchips" style="margin-top:10px"><span>🔥 سلسلة ${st.n} ${st.n===1?'يوم':(st.n===2?'يومين':(st.n+' أيام'))}</span>${st.last===new Date().toDateString()?'<span>لعبت النهاردة ✅</span>':''}</div>`:''})()}
+  <div class="wchips" style="margin-top:10px">${(()=>{const st=S.streak||{};return st.n?`<span>🔥 سلسلة ${st.n} ${st.n===1?'يوم':(st.n===2?'يومين':(st.n+' أيام'))}</span>`:''})()}<button class="ochip" data-act="mapopen" style="font-size:.8rem">🗺️ خريطة التقدم</button></div>
   <div class="row" id="scoperow"><span class="lbl">النطاق:</span>
     ${chip('scope','all',cfg.scope,'الكل')}${chip('scope','n',cfg.scope,'أسماء')}${chip('scope','v',cfg.scope,'أفعال')}${chip('scope','adj',cfg.scope,'صفات')}${chip('scope','hard',cfg.scope,'🔥 الصعبة فقط')}</div>
   ${LESSONS().length>1?`<div class="row"><span class="lbl">الدرس:</span>
@@ -1783,7 +1812,8 @@ const actions={
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
-  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),msopt:b=>missionOpt(b),richopt:b=>richOpt(b),
+  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),mapopen:()=>mapScreen(),
+  copyrep:()=>{const t=document.getElementById('anarep');if(!t)return;t.select();try{navigator.clipboard.writeText(t.value)}catch(e){try{document.execCommand('copy')}catch(_){}}toast('اتنسخ ✅')},msopt:b=>missionOpt(b),richopt:b=>richOpt(b),
   trdir:()=>{TR.dir=(TR.dir==='en2ar')?'ar2en':'en2ar';trShow()},
   word:b=>wordScreen(W[+b.dataset.i]),
   drill:b=>{const w=W[+b.dataset.i];if(w)startQuiz([w])},
@@ -2025,7 +2055,25 @@ async function anaTab(code){
       var top=Object.keys(s.miss).sort(function(a,b){return s.miss[b]-s.miss[a]}).slice(0,3).map(function(w){return w+' ('+s.miss[w]+')'}).join('، ');
       return {name:s.name,mins:Math.round(total),first:best?best.first:0,lastLen:best?Math.round(best.act):0,lastOut:s.lastOut,live:live,last:s.last,top:top};
     }).sort(function(a,b){return b.last-a.last});
-    el.innerHTML='<p class="sub">وقت النشاط تقديري: بيحسب الوقت اللي التطبيق كان مفتوح فيه فعلاً، والفواصل الطويلة مش بتتحسب. مبني على آخر '+all.length+' سجل في الفصل.</p>'+
+    var risk=rows.filter(function(r){return !r.last||(now-r.last)>3*864e5}).slice(0,10);
+    var hardMap={};
+    all.forEach(function(r){(r.missed||[]).forEach(function(m){hardMap[m]=(hardMap[m]||0)+1})});
+    var hard=Object.keys(hardMap).sort(function(a,b){return hardMap[b]-hardMap[a]}).slice(0,8);
+    var rep_=[];
+    rep_.push('تقرير الفصل — '+new Date().toLocaleDateString('ar-EG'));
+    rep_.push('عدد الطلاب: '+rows.length);
+    if(risk.length)rep_.push('\nطلاب محتاجين متابعة (غايبين ٣ أيام أو أكتر):');
+    risk.forEach(function(r){rep_.push('- '+r.name+(r.last?(' — آخر نشاط '+fmt(new Date(r.last))):' — مابدأش لسه'))});
+    if(hard.length)rep_.push('\nأصعب الكلمات في الفصل:');
+    hard.forEach(function(w){rep_.push('- '+w+' ('+hardMap[w]+' غلطة)')});
+    rep_.push('\nمتوسط وقت النشاط: '+Math.round(rows.reduce(function(a,r){return a+r.mins},0)/Math.max(1,rows.length))+' دقيقة للطالب');
+    var reportTxt=rep_.join('\n');
+    el.innerHTML='<div class="q onscr" style="margin-bottom:12px"><h3>⚠️ محتاجين تدخل ('+risk.length+')</h3>'+
+      (risk.map(function(r){return '<div class="wi" style="cursor:default"><b>'+esc(r.name)+'</b><span class="a">'+(r.last?('آخر نشاط '+fmt(new Date(r.last))):'مابدأش لسه')+'</span></div>'}).join('')||'<p class="sub">مفيش حد متأخر 👏</p>')+'</div>'+
+      '<div class="q onscr" style="margin-bottom:12px"><h3>🔻 أصعب الكلمات</h3>'+
+      (hard.map(function(w){return '<div class="wi" style="cursor:default"><b class="en">'+esc(w)+'</b><span class="a">'+hardMap[w]+' غلطة</span></div>'}).join('')||'<p class="sub">مفيش بيانات</p>')+'</div>'+
+      '<div class="q onscr" style="margin-bottom:12px"><h3>📄 تقرير جاهز للنسخ</h3><textarea class="oinp" id="anarep" readonly rows="8" style="font-size:.85rem">'+esc(reportTxt)+'</textarea><div class="acts"><button class="btn cyan" data-ob="copyrep">انسخ التقرير</button></div></div>'+
+    '<p class="sub">وقت النشاط تقديري: بيحسب الوقت اللي التطبيق كان مفتوح فيه فعلاً، والفواصل الطويلة مش بتتحسب. مبني على آخر '+all.length+' سجل في الفصل.</p>'+
     '<table class="tbl"><thead><tr><th>الطالب</th><th>آخر دخول</th><th>آخر خروج</th><th>آخر جلسة</th><th>وقت النشاط</th><th>أكتر غلط</th></tr></thead><tbody>'+
     (rows.map(function(r){
       var outCell=r.live?'<span style="color:var(--lime)">داخل دلوقتي</span>':(r.lastOut?fmt(new Date(r.lastOut)):'-');
