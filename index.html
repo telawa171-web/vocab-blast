@@ -935,10 +935,67 @@ function missionWords(){
   return shuffle(out);
 }
 function missionDone(){return !!(S.mission&&S.mission.day===new Date().toDateString())}
+function distr(w,field){
+  const pool=shuffle(W.filter(function(x){return x.id!==w.id&&x[field]&&x[field]!==w[field]}));
+  const out=[];pool.forEach(function(x){if(out.length<3&&out.indexOf(x[field])<0)out.push(x[field])});
+  return out;
+}
+function missionItems(){
+  const items=[];
+  const picked=[],seen={};
+  const add=function(a){a.forEach(function(w){if(w&&!seen[w.id]&&picked.length<12){seen[w.id]=1;picked.push(w)}})};
+  add(shuffle(misList().map(function(x){return x.w})).slice(0,3));
+  add(shuffle(dueWords()).slice(0,4));
+  add(shuffle(W.filter(function(w){const p=S.p[w.id];return p&&p.bad>0&&!isMastered(w)})).slice(0,3));
+  add(shuffle(W.filter(function(w){return !S.p[w.id]||!S.p[w.id].seen})).slice(0,4));
+  picked.forEach(function(w){
+    const kinds=['en2ar','ar2en'];
+    if(w.def&&w.syn)kinds.push('def','syn');
+    const k=kinds[Math.random()*kinds.length|0];
+    if(k==='en2ar')items.push({kind:'en2ar',prompt:w.en,correct:w.ar,opts:shuffle([w.ar].concat(distr(w,'ar'))),wordId:w.id});
+    else if(k==='ar2en')items.push({kind:'ar2en',prompt:w.ar,correct:w.en,opts:shuffle([w.en].concat(distr(w,'en'))),wordId:w.id});
+    else if(k==='def')items.push({kind:'def',prompt:w.def,correct:w.en,opts:shuffle([w.en].concat(distr(w,'en'))),wordId:w.id});
+    else items.push({kind:'syn',prompt:w.en,correct:w.syn,opts:shuffle([w.syn].concat(distr(w,'syn'))),wordId:w.id});
+  });
+  shuffle((GQ||[]).slice()).slice(0,3).forEach(function(g){
+    const opts=(g.opts||[]).slice(0,4);
+    if(opts.length<2)return;
+    items.push({kind:'gram',prompt:g.q,correct:opts[g.ans]||opts[0],opts:shuffle(opts.slice()),extra:g.exp||''});
+  });
+  shuffle((CTX||[]).concat(MYCTX||[])).slice(0,2).forEach(function(c){
+    if(!c||!c.s||!c.syn)return;
+    items.push({kind:'ctx',prompt:c.s,correct:c.syn,opts:shuffle([c.syn].concat((c.bad||[]).slice(0,3))),clueWord:c.w||''});
+  });
+  return shuffle(items);
+}
+const MKIND={en2ar:'كلمة ← معنى',ar2en:'معنى ← كلمة',def:'تعريف',syn:'مرادف',gram:'قواعد',ctx:'محقق السياق'};
 function startMission(){
-  const l=missionWords();
-  if(!l.length)return toast('مفيش كلمات جاهزة');
-  MISSION=true;startQuiz(l);
+  const list=missionItems();
+  if(!list.length)return toast('مفيش محتوى جاهز للمهمة');
+  MISSION=true;MS={list:list,i:0,score:0,ok:0,missed:[]};
+  view='mission';missionShow();
+}
+let MS=null;
+function missionShow(){
+  const it=MS.list[MS.i];
+  if(!it)return finish({mode:'mission',title:'🎯 خلصت مهمة اليوم',score:MS.score,correct:MS.ok,total:MS.list.length,missed:MS.missed});
+  const big=(it.kind==='gram'||it.kind==='ctx');const ltr=big;
+  app.innerHTML=topbar(MS.i,MS.list.length)+`<div class="hud"><span class="chip">🎯 مهمة اليوم</span><span class="chip">🏆 ${MS.score}</span></div>
+  <div class="q"><span class="tag">${MKIND[it.kind]||''}</span>
+  <div class="big ${big?'':'en'}" dir="${ltr?'ltr':'rtl'}" style="${big?'font-size:1.12rem;line-height:1.9;text-align:'+(ltr?'left':'right'):'font-size:1.6rem'}">${esc(it.prompt)}</div></div>
+  <div class="opts">${it.opts.map(function(o,i){return '<button class="opt'+(it.kind==='en2ar'||it.kind==='ar2en'?'':' en')+'" data-act="msopt" data-v="'+esc(o)+'"><kbd>'+(i+1)+'</kbd><span>'+esc(o)+'</span></button>'}).join('')}</div>`;
+  MS.cur={answered:false,it:it};
+}
+function missionOpt(b){
+  if(!MS||!MS.cur||MS.cur.answered)return;
+  MS.cur.answered=true;
+  const it=MS.cur.it,v=b.dataset.v,ok=(v===it.correct);
+  [].slice.call(document.querySelectorAll('.opt')).forEach(function(el){if(el.dataset.v===it.correct)el.classList.add('good')});
+  if(ok){MS.ok++;MS.score+=10;sOK();if(it.wordId!=null)rec(it.wordId,true)}
+  else{b.classList.add('bad');sBAD();if(it.wordId!=null){MS.missed.push(W[it.wordId]);rec(it.wordId,false)}}
+  const m=document.getElementById('msg');
+  if(it.extra&&!ok){const d=document.createElement('div');d.className='msg';d.style.marginTop='10px';d.textContent=it.extra;document.querySelector('.q').appendChild(d)}
+  setTimeout(function(){MS.i++;missionShow()},ok?650:1500);
 }
 function wordScreen(w){
   if(!w)return;
@@ -1726,7 +1783,7 @@ const actions={
   scope:t=>{cfg.scope=t.dataset.v;home()},count:t=>{cfg.count=+t.dataset.v;home()},lesson:t=>{cfg.lesson=t.dataset.v;home()},
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
-  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),richopt:b=>richOpt(b),
+  misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),msopt:b=>missionOpt(b),richopt:b=>richOpt(b),
   trdir:()=>{TR.dir=(TR.dir==='en2ar')?'ar2en':'en2ar';trShow()},
   word:b=>wordScreen(W[+b.dataset.i]),
   drill:b=>{const w=W[+b.dataset.i];if(w)startQuiz([w])},
