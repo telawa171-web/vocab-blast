@@ -739,7 +739,11 @@ const wordN=n=>n===1?'كلمة واحدة':n===2?'كلمتان':(n>=3&&n<=10)?(n
 const dueTxt=n=>n===1?'كلمة واحدة مستحقة للمراجعة':n===2?'كلمتان مستحقتان للمراجعة':(n>=3&&n<=10)?(n+' كلمات مستحقة للمراجعة'):(n+' كلمة مستحقة للمراجعة');
 const dueWords=()=>{const t=Date.now();return W.filter(w=>{const r=S.srs&&S.srs[w.id];return r&&r.due&&r.due<=t})};
 const isHard=w=>{const p=S.p[w.id];return p&&p.bad>0&&p.s<3};
-const isMastered=w=>((S.p[w.id]&&S.p[w.id].s)||0)>=3;
+const isMastered=w=>{
+  const m=S.mem&&S.mem[w.id];
+  if(m)return (m.S||0)>=14&&(m.reps||0)>=3;
+  return ((S.p[w.id]&&S.p[w.id].s)||0)>=3;
+};
 /* ---- صعوبة متكيفة (Elo): الكلمة والطالب لكل واحد رقم، والسؤال بيتختار على مسافة من هدف النجاح ---- */
 function wordDiff(w){
   const len=String(w.en).replace(/[^a-zA-Z]/g,'').length;
@@ -1216,7 +1220,12 @@ function startQuiz(list){
   Q={list:(list||pool()).map(w=>{
     const type=['en2ar','ar2en','listen'][rnd()*3|0];
     const c=sh(W.filter(x=>x.id!==w.id&&!ov(x,w)));
-    const d=[...c.filter(x=>x.pos===w.pos),...c.filter(x=>x.pos!==w.pos)].slice(0,3);
+    c.sort((a,b)=>{
+      const pa=a.pos===w.pos?0:1,pb=b.pos===w.pos?0:1;
+      if(pa!==pb)return pa-pb;
+      return Math.abs(String(a.en).length-String(w.en).length)-Math.abs(String(b.en).length-String(w.en).length);
+    });
+    const d=c.slice(0,3);
     return {w,type,opts:sh([w,...d])}}),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
   view='quiz';quizShow();if(DUEL)duelWatch()}
 function quizShow(){const q=Q.list[Q.i];if(!q)return finish({mode:'quiz',title:'⚡ انتهى الاختبار',score:Q.score,correct:Q.ok,total:Q.list.length,missed:Q.missed,best:Q.max,extra:'أطول سلسلة 🔥'+Q.max});
