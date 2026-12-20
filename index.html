@@ -188,6 +188,15 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:60}
 .ochip.icn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;line-height:1}
 .ochip.icn svg{display:block;opacity:.92}
 .ochip.icn:active svg{transform:scale(.92)}
+.kvrow{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-size:.92rem}
+.kvrow b{opacity:.65;font-weight:600;min-width:96px}
+.kvrow span{flex:1;text-align:start}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wchips span{font-size:.8rem;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.cov{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cov span{font-size:.78rem;padding:4px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+.cov .hit{color:#b6ff00;border-color:rgba(182,255,0,.35)}
+.cov .miss{color:#ff9ec4;border-color:rgba(255,46,147,.35)}
 .dhud{display:flex;gap:8px;justify-content:center;margin:12px 0 2px;flex-wrap:wrap}
 .dhud .dh{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:12px;font-size:.82rem;font-weight:700;
  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);color:#cfe9ff;direction:rtl}
@@ -921,6 +930,33 @@ function startMission(){
   if(!l.length)return toast('مفيش كلمات جاهزة');
   MISSION=true;startQuiz(l);
 }
+function wordScreen(w){
+  if(!w)return;
+  view='word';stopT();header();
+  const p=S.p[w.id]||{},r=(S.srs&&S.srs[w.id])||null;
+  const days=r&&r.due?Math.round((r.due-Date.now())/864e5):null;
+  const row=(k,v)=>v?`<div class="kvrow"><b>${k}</b><span>${v}</span></div>`:'';
+  const chips=a=>Array.isArray(a)&&a.length?`<div class="wchips">${a.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'';
+  const st=isMastered(w)?'متقنة ✅':((p.bad||0)>0?'محتاجة مراجعة':'لسه جديدة');
+  const dayTxt=days===1?'يوم':days===2?'يومين':(days+' أيام');
+  const dchip=(days===null)?'':('<span>'+(days<=0?'مستحقة للمراجعة':('مراجعتها بعد '+dayTxt))+'</span>');
+  app.innerHTML=`<div class="top"><button class="btn ghost sm" data-act="home">🏠</button><div class="prog"><i style="width:100%"></i></div><b>صفحة الكلمة</b></div>
+  <div class="q onscr">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b class="en" style="font-size:1.7rem">${esc(w.en)}</b><button class="spk" data-act="speak" data-t="${esc(w.en)}" aria-label="اسمع">${SVG_SND}</button><small style="opacity:.6">(${esc(w.pos||'')})</small></div>
+    <p class="sub" style="margin-top:8px;font-size:1.05rem">${esc(w.ar)}</p>
+    ${w.def?row('Definition',`<span class="en" dir="ltr" style="text-align:left">${esc(w.def)}</span>`):''}
+    ${w.syn?row('مرادف',`<span class="en">${esc(w.syn)}</span>`):''}
+    ${w.ant&&w.ant!=='—'?row('مضاد',`<span class="en">${esc(w.ant)}</span>`):''}
+    ${w.coll?row('تراكيب شائعة',chips(w.coll)):''}
+    ${w.deriv?row('مشتقات',chips(w.deriv)):''}
+    ${w.ex?row('مثال',`<span class="en" dir="ltr" style="text-align:left">${esc(w.ex)}</span>`):''}
+  </div>
+  <div class="q onscr"><h3>حالتك مع الكلمة</h3>
+    <div class="wchips"><span>${st}</span><span>ظهرت ${p.seen||0} مرة</span><span>صح ${p.ok||0}</span><span>غلط ${p.bad||0}</span>${dchip}</div>
+    <div class="acts" style="margin-top:12px"><button class="btn" data-act="drill" data-i="${w.id}">درّبني عليها ⚡</button></div>
+  </div>`;
+}
+
 function misScreen(){
   view='mis';stopT();header();
   const list=misList();
@@ -988,7 +1024,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
 function wlist(q){q=q.trim().toLowerCase();
   $('#wl').innerHTML=W.filter(w=>!q||w.en.includes(q)||w.ar.includes(q)).map(w=>{
     const c=isMastered(w)?'m':isHard(w)?'h':((S.p[w.id]&&S.p[w.id].seen)?'s':'');
-    return `<div class="wi" data-act="speak" data-t="${w.en}"><span class="dot ${c}"></span><b class="en">${w.en}${w.prep?' '+w.prep:''}</b><small>(${w.pos}${w.lesson&&w.lesson!=='1'?' • د'+w.lesson:''})</small><span class="a">${w.ar}</span></div>`}).join('')}
+    return `<div class="wi" data-act="word" data-i="${w.id}"><span class="dot ${c}"></span><b class="en">${w.en}${w.prep?' '+w.prep:''}</b><small>(${w.pos}${w.lesson&&w.lesson!=='1'?' • د'+w.lesson:''})</small><span class="a">${w.ar}</span><button class="spk" data-act="speak" data-t="${esc(w.en)}" aria-label="اسمع">${SVG_SND}</button></div>`}).join('')}
 
 /* ============ النتائج ============ */
 const CHEERS=['اجمد يا وحش 💪','وحّد الله 🤲','اذكر الله 🌿','صلّي على النبي ﷺ','الوقت من ذهب ⏳','الوقت كالسيف إن لم تقطعه قطعك ⚔️','ربنا يوفقك 🌟','كمّل كده وانت الأول 🥇','شغلك عاجبني 🔥','مذاكرة زي دي هتنفعك 🎯','خطوة كمان وتوصل 🚀','الجهد ما بيروحش هدر 💎','ركّز وانت تكسب 🧠','العلم نور 📚','برافو عليك 👏','ثبّت الكلمة في دمك 🧲','انجز حالاً، مفيش وقت للتردد ⏱️','قدها وقدود 💪'];
@@ -1315,6 +1351,21 @@ const SB=[
  {en:'Before you send the application, read the description carefully and make sure it includes all the details the employer asked for.',ar:'قبل ما تبعت الطلب، اقرأ الوصف بتركيز واتأكد إنه فيه كل التفاصيل اللي صاحب العمل طلبها',keys:[['طلب'],['وصف','تفاصيل'],['عمل','ضمن']]},
  {en:'The candidate looked calm during the interview, but he could not hide the pressure when the employer asked about his weakness.',ar:'المرشح كان شكله هادي في المقابلة، بس مقدرش يخبي الضغط لما صاحب العمل سأله عن نقطة ضعفه',keys:[['مرشح','مقابل'],['هاد','ركز'],['ضغط','خبي'],['عمل','ضعف']]}
 ];
+function trCover(v,item){
+  const u=arNorm(v||''),groups=(item.keys||[]).map(g=>Array.isArray(g)?g:[g]).filter(g=>g.length);
+  const hit=[],miss=[];
+  groups.forEach(function(g){
+    const ok=g.some(function(k){const kk=arNorm(k);return kk&&u.indexOf(kk)>=0});
+    (ok?hit:miss).push(g[0]);
+  });
+  return {hit:hit,miss:miss};
+}
+function trCovHTML(v,item){
+  const c=trCover(v,item);
+  if(!c.hit.length&&!c.miss.length)return '';
+  return '<div class="cov">'+c.hit.map(function(h){return '<span class="hit">✓ '+esc(h)+'</span>'}).join('')
+    +c.miss.map(function(m){return '<span class="miss">ناقص: '+esc(m)+'</span>'}).join('')+'</div>';
+}
 function trKeys(v,item){
   const u=arNorm(v);if(!u)return 0;
   const groups=(item.keys||[]).map(g=>Array.isArray(g)?g:[g]).filter(g=>g.length);
@@ -1361,12 +1412,12 @@ function trCheck(){
   const ans=esc(w.ar);
   if(pass||near){
     TR.done=true;const pts=pass?15:9;TR.score+=pts;TR.ok++;recS(w.id,true);sOK();
-    $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>');
+    $('#msg').innerHTML='<span style="color:var(--lime)">'+(pass?'صح! +'+pts:'قريب من المعنى، قبلناها +'+pts)+' 🎉</span>'+(pass?'':'<div style="opacity:.9;margin-top:6px">النموذج: <b>'+ans+'</b></div>')+trCovHTML(v,w);
     $('#tchk').textContent='التالي ➜';
     setTimeout(()=>{if(view==='tr'&&TR.done&&TR.list[TR.i]===w){TR.i++;trShow()}},pass?950:1900);
   }else{
     TR.done=true;TR.missed.push(w);recS(w.id,false);sBAD();
-    $('#msg').innerHTML='<span style="color:var(--pink)">الإجابة الصح: <b>'+ans+'</b></span>';
+    $('#msg').innerHTML='<span style="color:var(--pink)">الإجابة الصح: <b>'+ans+'</b></span>'+trCovHTML(v,w);
     $('#tchk').textContent='التالي ➜';
   }
 }
@@ -1604,6 +1655,8 @@ const actions={
   start:t=>{stopT();if(t.dataset.m!=='duel')DUEL=null;starters[t.dataset.m]()},
   review:()=>{const l=shuffle(LAST.missed);startQuiz(l)},reviewdue:()=>{const d=dueWords();if(!d.length)return toast('مفيش كلمات مستحقة النهاردة');startQuiz(shuffle(d))},
   misopen:()=>misScreen(),misgo:()=>startMis(),mission:()=>startMission(),
+  word:b=>wordScreen(W[+b.dataset.i]),
+  drill:b=>{const w=W[+b.dataset.i];if(w)startQuiz([w])},
   speak:t=>speak(t.dataset.t),
   flip:()=>{$('.fc').classList.toggle('flip')},know:()=>flashNext(true),dont:()=>flashNext(false),
   opt:t=>quizAns(+t.dataset.i),pans:t=>prepAns(+t.dataset.i),gans:t=>gramAns(+t.dataset.i),gnext:()=>{GR.i++;gramShow()},
@@ -2061,7 +2114,7 @@ async function doJoin(){
     if(!c.exists)return note('الكود غلط، راجع المعلم');
     const d=c.data();
     const s=await f.db.collection('classes').doc(d.classId).collection('words').orderBy('n').get();
-    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||'1',exp:w.exp||''}});
+    const arr=s.docs.map(x=>{const w=x.data();return{en:w.en,pos:w.pos,ar:w.ar,lesson:w.lesson||'1',exp:w.exp||'',def:w.def||'',syn:w.syn||'',ant:w.ant||'',coll:w.coll||[],deriv:w.deriv||[],ex:w.ex||''}});
     if(!arr.length)return note('الفصل لسه مفيهوش كلمات');
     localStorage.setItem(WLS+d.classId,JSON.stringify(arr));
     setWords(arr);
@@ -2212,6 +2265,10 @@ async function wordsTab(code){
     <select class="oinp" id="wp"><option value="n">اسم</option><option value="v">فعل</option><option value="adj">صفة</option><option value="adv">ظرف</option></select>
     <input class="oinp" id="wa" placeholder="المعنى بالعربي">
     <div class="acts"><button class="btn" data-ob="addw">إضافة</button><button class="btn ghost" data-ob="defaults">📦 استيراد الكلمات الأصلية (${DEFAULT.length})</button></div></div>
+    <div class="q onscr"><h3>🧠 بيانات الكلمات (تعريف ومرادفات وتراكيب ومثال)</h3>
+    <p class="sub">الذكاء الاصطناعي بيجهّز لكل كلمة: تعريف إنجليزي بسيط، مرادف ومضاد، تراكيب شائعة، مشتقات، ومثال. الطالب بيشوفهم في صفحة الكلمة. جاهز: ${ws.filter(w=>w.def).length} من ${ws.length}</p>
+    <div class="acts"><button class="btn" data-ob="genwordinfo">جهّز ١٢ كلمة</button></div>
+    <div id="wist" class="sub" style="margin-top:8px"></div></div>
     <div class="q onscr"><h3>📥 إضافة مجموعة مرة واحدة</h3><p class="sub">سطر لكل كلمة بالصيغة: word|n|المعنى</p>
     <textarea class="oinp" id="wb" placeholder="application|n|طلب / استمارة"></textarea>
     <div class="acts"><button class="btn cyan" data-ob="bulk">استيراد</button></div></div>
@@ -2694,6 +2751,39 @@ const OB={
     }catch(e){const m=e.message||String(e);if(st)st.textContent='خطأ: '+m;toast('خطأ: '+m)}
     finally{delete GEN.ctx;if(btn)btn.disabled=false}
   },
+  genwordinfo:async()=>{
+    const st=document.getElementById('wist');
+    const btn=document.querySelector('[data-ob="genwordinfo"]');
+    if(btn)btn.disabled=true;
+    GEN.word={txt:'جارٍ التوليد'};aiBusy(st,GEN.word.txt);
+    try{
+      const f=await loadFB();
+      const col=f.db.collection('classes').doc(TC.code).collection('words');
+      const snap=await col.orderBy('n').get();
+      const missing=snap.docs.filter(function(d){const w=d.data();return w&&w.en&&!w.def}).slice(0,12);
+      if(!missing.length){st.textContent='كل الكلمات عندها بيانات ✅';return}
+      const list=missing.map(function(d){const w=d.data();return w.en+' = '+w.ar});
+      let p='You are an experienced Egyptian English teacher preparing word data for first-year secondary students in Egypt.\n';
+      p+='For each word below give: def (a very simple English definition, max 12 words), syn (one English synonym), ant (one English antonym, or "-" if none), coll (3 common English collocations), deriv (2-3 derived forms), ex (one natural English sentence using the word).\n';
+      p+='Return ONLY a JSON array, no markdown: [{"en":"...","def":"...","syn":"...","ant":"...","coll":["..","..",".."],"deriv":["..",".."],"ex":"..."}]\n';
+      p+='Words:\n'+list.join('\n');
+      const txt=await AIGEN.genMulti([p],'auto');
+      let arr=null;try{arr=JSON.parse(txt)}catch(e){const mm=txt&&txt.match(/\[[\s\S]*\]/);if(mm)arr=JSON.parse(mm[0])}
+      if(!arr||!arr.length)throw new Error('مفيش بيانات رجعت');
+      const cl=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
+      const batch=f.db.batch();let n=0;
+      arr.forEach(function(o){
+        const en=String(o.en||'').toLowerCase();
+        const d=missing.find(function(x){return String(x.data().en||'').toLowerCase()===en});
+        if(!d)return;
+        batch.update(d.ref,{def:cl(o.def),syn:cl(o.syn),ant:cl(o.ant)||'-',coll:(o.coll||[]).slice(0,4).map(cl).filter(Boolean),deriv:(o.deriv||[]).slice(0,4).map(cl).filter(Boolean),ex:cl(o.ex)});n++;
+      });
+      await batch.commit();
+      toast('تمت إضافة بيانات '+n+' كلمة ✅');
+      await wordsTab(TC.code);
+    }catch(e){if(st)st.textContent='خطأ: '+(e.message||e);toast('خطأ: '+(e.message||e))}
+    finally{delete GEN.word;if(btn)btn.disabled=false}
+  },
   duelgen:async()=>{
     const st=document.getElementById('dust');
     const notes=((document.getElementById('dunotes')||{}).value||'').trim();
@@ -2899,7 +2989,7 @@ async function loadWords(code){
     const f=await loadFB();
     await ensureAuth();
     const s=await f.db.collection('classes').doc(code).collection('words').orderBy('n').get();
-    const arr=s.docs.map(d=>{const x=d.data();return{en:x.en,pos:x.pos,ar:x.ar,lesson:x.lesson||'1'}});
+    const arr=s.docs.map(d=>{const x=d.data();return{en:x.en,pos:x.pos,ar:x.ar,lesson:x.lesson||'1',def:x.def||'',syn:x.syn||'',ant:x.ant||'',coll:x.coll||[],deriv:x.deriv||[],ex:x.ex||''}});
     if(arr.length){setWords(arr);localStorage.setItem(WLS+code,JSON.stringify(arr))}
     try{
       const g=await f.db.collection('classes').doc(code).collection('grammar').orderBy('n').get();
