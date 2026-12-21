@@ -691,7 +691,41 @@ const LEVELS=[
  {n:8,name:'كونكرر',emoji:'🏆',min:118}
 ];
 function lvlOf(mc){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(mc>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
-const save=()=>localStorage.setItem(stateKey(),JSON.stringify(S));
+let SYNCT=null;
+const save=()=>{
+  try{localStorage.setItem(stateKey(),JSON.stringify(S))}catch(e){}
+  try{if(OL&&OL.code){clearTimeout(SYNCT);SYNCT=setTimeout(syncPush,2500)}}catch(e){}
+};
+async function syncPush(){
+  try{
+    if(!OL||!OL.code)return;
+    const f=await loadFB();await ensureAuth();
+    const cid=OL.classId||OL.code;
+    await f.db.collection('classes').doc(cid).collection('results').doc('prog_'+OL.code).set({
+      mode:'prog',code:OL.code,name:OL.name||'',
+      p:S.p||{},srs:S.srs||{},mem:S.mem||{},ms:S.ms||{},mis:S.mis||{},
+      xp:S.xp||0,best:S.best||0,streak:S.streak||{},sb:S.sb||{},
+      updated:new Date()
+    },{merge:false});
+  }catch(e){}
+}
+async function syncPull(){
+  try{
+    if(!OL||!OL.code)return false;
+    const localEmpty=!S.p||!Object.keys(S.p).length;
+    const f=await loadFB();await ensureAuth();
+    const cid=OL.classId||OL.code;
+    const d=await f.db.collection('classes').doc(cid).collection('results').doc('prog_'+OL.code).get();
+    if(!d.exists)return false;
+    const x=d.data()||{};
+    if(!localEmpty&&!((x.xp||0)>(S.xp||0)))return false;
+    S.p=x.p||S.p;S.srs=x.srs||S.srs;S.mem=x.mem||S.mem;S.ms=x.ms||S.ms;S.mis=x.mis||S.mis;
+    S.xp=Math.max(S.xp||0,x.xp||0);S.best=Math.max(S.best||0,x.best||0);
+    if(x.streak)S.streak=x.streak;if(x.sb)S.sb=x.sb;
+    try{localStorage.setItem(stateKey(),JSON.stringify(S))}catch(e){}
+    return true;
+  }catch(e){return false}
+}
 const $=s=>document.querySelector(s);const app=$('#app');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ov=(a,b)=>a.parts.some(p=>b.parts.includes(p));
@@ -2318,7 +2352,9 @@ async function doJoin(){
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
-    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();setAndroidClass();loadState();header();
+    OL={name:d.name,code,cls:d.className||'',classId:d.classId,teacher:td.teacher||'',tinfo:td};saveOL();setAndroidClass();loadState();
+    try{const pulled=await syncPull();if(pulled)toast('رجّعنا تقدمك من السحابة ✅')}catch(e){}
+    header();
     toast('أهلاً '+d.name+' 👋');home();
   }catch(e){note('حصل خطأ: '+(e.code||e.message||e))}
 }
@@ -2741,7 +2777,7 @@ async function resTab(code){
     const [rs,ss]=await Promise.all([
       f.db.collection('classes').doc(code).collection('results').orderBy('ts','desc').limit(500).get(),
       f.db.collection('classes').doc(code).collection('students').get()]);
-    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'&&r.mode!=='session'&&r.mode!=='duel'&&r.mode!=='duelq'),st={};
+    const R=rs.docs.map(d=>d.data()).filter(r=>r.mode!=='question'&&r.mode!=='profile'&&r.mode!=='answered'&&r.mode!=='session'&&r.mode!=='duel'&&r.mode!=='duelq'&&r.mode!=='prog'),st={};
     const ent=(key,name)=>st[key]||(st[key]={key,name,n:0,xp:0,c:0,t:0,last:null,miss:{}});
     ss.docs.forEach(d=>{const x=d.data();ent(x.code||d.id,x.name)});
     R.forEach(r=>{const s=ent(r.code||r.name,r.name);s.n++;s.xp+=r.score||0;s.c+=r.correct||0;s.t+=r.total||0;if(r.ts)s.last=r.ts;(r.missed||[]).forEach(m=>s.miss[m]=(s.miss[m]||0)+1)});
