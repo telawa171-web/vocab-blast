@@ -693,19 +693,19 @@ const LEVELS=[
 function lvlOf(mc){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(mc>=LEVELS[i].min)cur=LEVELS[i];else{next=LEVELS[i];break}}return{cur:cur,next:next}}
 let SYNCT=null;
 const save=()=>{
-  try{localStorage.setItem(stateKey(),JSON.stringify(S))}catch(e){}
+  try{S.t=Date.now();localStorage.setItem(stateKey(),JSON.stringify(S))}catch(e){}
   try{if(OL&&OL.code){clearTimeout(SYNCT);SYNCT=setTimeout(syncPush,2500)}}catch(e){}
 };
 async function syncPush(){
   try{
     if(!OL||!OL.code)return;
-    const f=await loadFB();await ensureAuth();
+    const f=await loadFB();const au=await ensureAuth();
     const cid=OL.classId||OL.code;
     await f.db.collection('classes').doc(cid).collection('results').doc('prog_'+OL.code).set({
-      mode:'prog',code:OL.code,name:OL.name||'',
+      mode:'prog',code:OL.code,name:OL.name||'',uid:(au&&au.uid)||'',
       p:S.p||{},srs:S.srs||{},mem:S.mem||{},ms:S.ms||{},mis:S.mis||{},
       xp:S.xp||0,best:S.best||0,streak:S.streak||{},sb:S.sb||{},
-      updated:new Date()
+      t:S.t||Date.now(),updated:new Date()
     },{merge:false});
   }catch(e){}
 }
@@ -718,10 +718,11 @@ async function syncPull(){
     const d=await f.db.collection('classes').doc(cid).collection('results').doc('prog_'+OL.code).get();
     if(!d.exists)return false;
     const x=d.data()||{};
-    if(!localEmpty&&!((x.xp||0)>(S.xp||0)))return false;
+    if(!localEmpty&&!((x.t||0)>(S.t||0)))return false;
     S.p=x.p||S.p;S.srs=x.srs||S.srs;S.mem=x.mem||S.mem;S.ms=x.ms||S.ms;S.mis=x.mis||S.mis;
     S.xp=Math.max(S.xp||0,x.xp||0);S.best=Math.max(S.best||0,x.best||0);
     if(x.streak)S.streak=x.streak;if(x.sb)S.sb=x.sb;
+    if(x.t)S.t=x.t;
     try{localStorage.setItem(stateKey(),JSON.stringify(S))}catch(e){}
     return true;
   }catch(e){return false}
@@ -3247,6 +3248,7 @@ if(ON&&OL.code){setTimeout(checkNew,5000);setInterval(checkNew,300000);setTimeou
     });
     flush();
     loadWords(OL.classId||OL.code).then(()=>{if(view==='home')home()});
+    syncPull().then(ok=>{if(ok){header();toast('رجّعنا تقدمك من السحابة ✅')}}).catch(()=>{});
   }).catch(()=>{});
 }
 /* استرجاع جلسة المعلم بعد إعادة تحميل الصفحة أو تغيير حجم الشاشة */
