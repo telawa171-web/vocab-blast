@@ -1155,7 +1155,7 @@ function home(){stopT();duelUnwatch();DUEL=null;view='home';header();
   const chip=(act,v,cur,l)=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
   app.innerHTML=`
   <h1 class="hero">جاهز تحفظ <span>${W.length} كلمة</span> بقوة؟ 🚀</h1>
-  <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. كل كلمة تجاوبها صح 3 مرات متتالية تصير «متقنة» <span class="svgi" style="color:var(--lime)">${SVG_CHECK}</span></p>
+  <p class="sub">اختر الوضع، تحدَّ نفسك، واكسب نقاط XP. الكلمة تصير «متقنة» لما تفضل في دماغك بعد أسبوعين <span class="svgi" style="color:var(--lime)">${SVG_CHECK}</span></p>
     <div class="stats">
     <div class="stat"><div class="ring" style="background:conic-gradient(var(--lime) ${pct*3.6}deg,rgba(var(--ringtrack),.12) 0)"><i>${pct}%</i></div><small>الإتقان (${m}/${W.length})</small></div>
     <div class="stat"><b style="color:var(--yellow)">${S.xp}</b><small>نقاط الخبرة XP</small></div>
