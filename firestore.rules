@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn()  { return request.auth != null; }
+    // المعلم بيدخل بإيميل وباسورد، الطالب بيدخل مجهول
+    function isTeacher() { return signedIn() &&
+      request.auth.token.firebase.sign_in_provider == 'password'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /classes/{cid} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+
+      match /words/{wid} {
+        allow read: if signedIn();
+        allow write: if isTeacher();
+      }
+      match /grammar/{gid} {
+        allow read: if signedIn();
+        allow write: if isTeacher();
+      }
+      match /students/{sid} {
+        allow read: if signedIn();
+        allow write: if isTeacher();
+      }
+      match /results/{rid} {
+        // الطلاب بيقرأوا نتايجهم، والمعلم بيقرأ كل حاجة
+        allow read: if signedIn();
+        // إنشاء سجل جديد: لازم يكون فيه النوع والطالب
+        allow create: if signedIn()
+          && request.resource.data.mode is string
+          && request.resource.data.code is string
+          && request.resource.data.code.size() <= 40;
+        // تعديل: صاحب السجل (تقدمه أو تحدي) أو المعلم
+        allow update: if isTeacher()
+          || (signedIn() && resource.data.code is string
+              && resource.data.code == request.resource.data.code);
+        allow delete: if isTeacher();
+      }
+    }
+
+    match /codes/{code} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
