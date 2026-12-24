@@ -124,6 +124,8 @@ h1.hero span{background:linear-gradient(90deg,var(--yellow),var(--pink),var(--cy
 .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--yellow),var(--lime));border-radius:99px}
 .q{background:var(--card);border:2px solid rgba(255,255,255,.18);border-radius:28px;padding:26px 18px;text-align:center;margin-bottom:16px;animation:pop .35s}
 .q .big{font-size:clamp(2rem,8vw,3.6rem);font-weight:800;margin:6px 0;text-shadow:0 0 24px rgba(0,229,255,.55)}
+.sentq{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 16px;margin:10px 0 4px;font-size:1.02rem;line-height:1.95;font-weight:600;text-align:left;direction:ltr;text-shadow:none;max-height:none;overflow:visible}
+.sentq b{color:var(--lime);text-decoration:underline;text-underline-offset:4px;font-weight:800}
 .q .tag{display:inline-block;padding:3px 12px;border-radius:99px;background:var(--pink);font-weight:800;font-size:.85rem}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:560px){.opts{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:1.25rem}}
@@ -1253,6 +1255,7 @@ function startQuiz(list){
   const rnd=duel?mulberry32(hashSeed(DUEL.seed+'|q')):Math.random;
   const sh=a=>duel?seededShuffle(a,rnd):shuffle(a);
   Q={list:(list||pool()).map(w=>{
+    if(w&&w.type&&w.opts&&w.w)return w;
     const type=['en2ar','ar2en','listen'][rnd()*3|0];
     const c=sh(W.filter(x=>x.id!==w.id&&!ov(x,w)));
     c.sort((a,b)=>{
@@ -1265,9 +1268,11 @@ function startQuiz(list){
   view='quiz';quizShow();if(DUEL)duelWatch()}
 function quizShow(){const q=Q.list[Q.i];if(!q)return finish({mode:'quiz',title:'⚡ انتهى الاختبار',score:Q.score,correct:Q.ok,total:Q.list.length,missed:Q.missed,best:Q.max,extra:'أطول سلسلة 🔥'+Q.max});
   Q.locked=false;Q.t=15;
-  const prompt=q.type==='en2ar'?`<div class="big en">${q.w.en}</div><button class="spk" data-act="speak" data-t="${q.w.en}">🔊</button>`
+  const hl=function(txt,word){try{const re=new RegExp('('+String(word).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','i');return esc(txt).replace(re,'<b style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">$1</b>')}catch(e){return esc(txt)}};
+  const prompt=q.type==='sent'?`<div class="sentq" dir="ltr">${hl(q.s,q.w.en)}</div>`
+    :q.type==='en2ar'?`<div class="big en">${q.w.en}</div><button class="spk" data-act="speak" data-t="${q.w.en}">🔊</button>`
     :q.type==='ar2en'?`<div class="big">${q.w.ar}</div>`:`<div class="big">🎧 ما الكلمة التي سمعتها؟</div><button class="spk" data-act="speak" data-t="${q.w.en}" style="width:70px;height:70px;font-size:2rem">🔊</button>`;
-  const hint=q.type==='en2ar'?'ما معنى هذه الكلمة؟':q.type==='ar2en'?'ما الكلمة الإنجليزية؟':'استمع واختر';
+  const hint=q.type==='sent'?'أقرب معنى للكلمة اللي تحتها خط':q.type==='en2ar'?'ما معنى هذه الكلمة؟':q.type==='ar2en'?'ما الكلمة الإنجليزية؟':'استمع واختر';
   app.innerHTML=topbar(Q.i,Q.list.length)+`<div class="hud"><span class="chip">🏆 <span id="sc">${Q.score}</span></span><span class="chip" id="stk">🔥 ${Q.streak}</span></div>
   <div class="timer"><i id="tb"></i></div>
   ${DUEL?`<div class="dhud"><span class="dh" id="dhme">انت</span><span class="dh op" id="dhop">صاحبك —</span></div>`:''}
@@ -1284,7 +1289,7 @@ function quizAns(i){if(Q.locked)return;Q.locked=true;clearInterval(TM);
     const n=document.createElement('div');n.className='msg';n.style.marginTop='10px';
     n.innerHTML=`<span style="color:var(--yellow);font-weight:800">${q.w.en} = ${q.w.ar}</span>`+(q.w.exp?'<div style="opacity:.95;line-height:1.75;margin-top:6px">'+esc(q.w.exp)+'</div>':'');
     const ap=document.getElementById('app');if(ap)ap.appendChild(n)}
-  rec(q.w.id,ok);$('#sc').textContent=Q.score;$('#stk').textContent='🔥 '+Q.streak;
+  if(q.type!=='sent')rec(q.w.id,ok);$('#sc').textContent=Q.score;$('#stk').textContent='🔥 '+Q.streak;
   TO=setTimeout(()=>{Q.i++;quizShow()},ok?900:2000)}
 
 /* ============ الإملاء ============ */
@@ -1650,7 +1655,7 @@ const CTX=[
  {w:'cancel',s:'They had to cancel the match because of the heavy rain, so it will not be played.',syn:'call off',bad:['start again','win'],clue:'so it will not be played',why:'الماتش مش هيتلعب = اتلغى.'}
 ];
 let MYCTX=[];
-let DUELBANK=[];
+let DUELBANK=[],DUELBANK2=[];
 const GEN={};
 function aiBusy(el,txt,sub){
   if(!el)return;
@@ -1776,8 +1781,19 @@ function duelWatch(){
   duelTick();duelPoll();
 }
 function duelWords(seed){
+  const rnd=mulberry32(hashSeed(seed));
+  if(DUELBANK2&&DUELBANK2.length>=10){
+    return seededShuffle(DUELBANK2.slice(),rnd).slice(0,10).map(function(q,i){
+      const correct=q.syn;
+      const opts=shuffle([correct].concat((q.bad||[]).slice(0,3)));
+      const list=opts.map(function(o,j){return {id:'o'+i+'_'+j,en:o,ar:''}});
+      const ci=list.findIndex(function(o){return o.en===correct});
+      list[ci].id='sc'+i;
+      return {type:'sent',s:q.s,w:{id:'sc'+i,en:q.w,ar:correct},opts:list};
+    });
+  }
   const src=(DUELBANK&&DUELBANK.length>=10)?DUELBANK.map((q,i)=>({id:'d'+i,en:q.en,ar:q.ar,pos:q.pos||''})):W;
-  return seededShuffle(src, mulberry32(hashSeed(seed))).slice(0,10);
+  return seededShuffle(src, rnd).slice(0,10);
 }
 function startDuel(){DUEL=null;view='duel';
   app.innerHTML=topbar(0,1)+'<div class="q"><div class="ttag">🥊 ١ ضد ١</div>'
@@ -1804,7 +1820,7 @@ async function duelFreeze(){
       mode:'duelq',duel:DUEL.seed,uid:(u&&u.uid)||'',name:OL.name||'',ts:new Date(),
       qs:Q.list.map(function(q){
         const a=q.opts.findIndex(function(o){return o.id===q.w.id});
-        return {t:q.type,a:(a<0?0:a),o:q.opts.map(function(o){return {en:o.en,ar:o.ar,pos:o.pos||''}})};
+        return {t:q.type,s:q.s||'',a:(a<0?0:a),o:q.opts.map(function(o){return {en:o.en,ar:o.ar||'',pos:o.pos||''}})};
       })
     },{merge:true});
     return true;
@@ -1814,6 +1830,7 @@ function startFrozen(qs){
   Q={list:qs.map(function(x){
       const opts=(x.o||[]).map(function(o,i){return {id:'f'+i,en:o.en,ar:o.ar,pos:o.pos||''}});
       const ai=(x.a>=0&&x.a<opts.length)?x.a:0;
+      if(x.t==='sent'&&x.s){opts[ai].id='sc';return {type:'sent',s:x.s,w:{id:'sc',en:opts[ai].en,ar:''},opts:opts}}
       return {w:opts[ai],type:x.t||'en2ar',opts:opts};
     }),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
   view='quiz';quizShow();if(DUEL)duelWatch();
@@ -2350,6 +2367,8 @@ async function doJoin(){
       localStorage.setItem('vb_c_'+d.classId,JSON.stringify(cq));MYCTX=cq;
       const dq=docs.filter(y=>y.k==='duel'&&y.en&&y.ar).map(y=>({en:y.en,ar:y.ar,pos:y.pos||''}));
       localStorage.setItem('vb_d_'+d.classId,JSON.stringify(dq));DUELBANK=dq;
+      const dq2=docs.filter(y=>y.k==='duel2'&&y.s&&y.w&&y.syn).map(y=>({s:y.s,w:y.w,syn:y.syn,bad:[y.bad1||'',y.bad2||'',y.bad3||''].filter(Boolean)}));
+      localStorage.setItem('vb_d2_'+d.classId,JSON.stringify(dq2));DUELBANK2=dq2;
     }catch(e){const c=localStorage.getItem('vb_g_'+d.classId);if(c)setGram(JSON.parse(c))}
     let td={};try{const cd=await f.db.collection('classes').doc(d.classId).get();td=cd.data()||{}}catch(e){}
     applyTinfo(td);
@@ -3024,38 +3043,51 @@ const OB={
       for(let r=0;r<ROUNDS;r++){
         GEN.duel.sub=(r*PER)+' / '+TOTAL;
         if(document.getElementById('dust'))aiBusy(st,GEN.duel.txt,GEN.duel.sub);
-        let p='You are an experienced Egyptian English teacher preparing a 1v1 vocabulary challenge for first-year secondary students in Egypt (أولى ثانوي, curriculum «المعاصر»).\n';
-        p+='Produce exactly '+PER+' English vocabulary items with their short Arabic meaning.\n';
-        p+='Difficulty: mixed, starting easy and going harder.\n';
+        let p='You are an experienced Egyptian English teacher writing a 1v1 reading-in-context challenge for first-year secondary students in Egypt (أولى ثانوي, curriculum «المعاصر»).\n';
+        p+='These students are 15 years old, NOT primary pupils. A single word with its meaning is far too easy for them.\n';
+        p+='Produce exactly '+PER+' items. Each item is ONE long, demanding English sentence (18-32 words) that contains ONE target word, the closest ENGLISH meaning of that target word (1-3 words), and THREE plausible but wrong English meanings of the same word class.\n';
+        p+='The sentence must need real thought: subordinate clauses, cause and effect, contrast, mixed familiar and unfamiliar vocabulary, an abstract idea or an inference. The target word must still be inferable from the sentence context by a good 15-year-old.\n';
+        p+='The target word must appear exactly as written inside the sentence. Do not underline it or mark it in any way. No proper nouns. Never use a pipe character. No two items with the same target word.\n';
+        p+='Difficulty: mixed, starting medium and getting harder.\n';
         if(notes)p+='The teacher asked for this: '+notes+'\n';
-        if(r>0)p+='This is part '+(r+1)+' of '+ROUNDS+': use different words from the obvious ones, do not repeat common words.\n';
-        p+='Rules: single words or short two-word phrases; the Arabic meaning is 1-3 words; no proper nouns; no two items with the same word; never use a pipe character.\n';
-        p+='Return ONLY a JSON array, no markdown: [{"en":"tough","ar":"صعب"}].';
+        if(r>0)p+='This is part '+(r+1)+' of '+ROUNDS+': use different target words and different topics from the earlier parts.\n';
+        p+='Return ONLY a JSON array, no markdown: [{"s":"long sentence here","w":"target","syn":"closest English meaning","bad1":"wrong","bad2":"wrong","bad3":"wrong"}].';
         try{
           const txt=await AIGEN.genMulti([p],'auto');
           let arr=null;try{arr=JSON.parse(txt)}catch(e){const mm=txt&&txt.match(/\[[\s\S]*\]/);if(mm)arr=JSON.parse(mm[0])}
-          (arr||[]).forEach(function(q){const en=String(q.en||'').trim(),ar=String(q.ar||'').trim();
-            if(en&&ar&&en.length<40&&!seen[en.toLowerCase()]){seen[en.toLowerCase()]=1;list.push({en:en,ar:ar,pos:''});aiCount++}});
+          (arr||[]).forEach(function(q){
+            const s2=String(q.s||'').trim(),w=String(q.w||'').trim(),syn=String(q.syn||'').trim();
+            const b1=String(q.bad1||'').trim(),b2=String(q.bad2||'').trim(),b3=String(q.bad3||'').trim();
+            if(!s2||!w||!syn||!b1||!b2)return;
+            if(s2.length<60||s2.length>320)return;
+            if(w.length>40||syn.length>40||b1.length>40||b2.length>40)return;
+            if(s2.toLowerCase().indexOf(w.toLowerCase())<0)return;
+            if(seen[w.toLowerCase()])return;
+            seen[w.toLowerCase()]=1;
+            list.push({s:s2,w:w,syn:syn,bad1:b1,bad2:b2,bad3:b3});aiCount++;
+          });
         }catch(e){}
       }
+      const words=[];
       if(list.length<100){
         try{
           const ws=await f.db.collection('classes').doc(TC.code).collection('words').get();
           ws.docs.forEach(function(d){const w=d.data();
-            if(w&&w.en&&w.ar){const k=String(w.en).toLowerCase();if(!seen[k]){seen[k]=1;list.push({en:w.en,ar:w.ar,pos:w.pos||''})}}});
+            if(w&&w.en&&w.ar){const k=String(w.en).toLowerCase();if(!seen[k]){seen[k]=1;words.push({en:w.en,ar:w.ar,pos:w.pos||''})}}});
         }catch(e){}
       }
       if(!list.length)throw new Error('مفيش أسئلة اتولدت، جرّب تاني');
       const all=await col.get();
-      const olds=all.docs.filter(function(d){const k=d.data().k;return k==='duel'||k==='duelmeta'});
+      const olds=all.docs.filter(function(d){const k=d.data().k;return k==='duel'||k==='duel2'||k==='duelmeta'});
       let b=f.db.batch(),c=0;
       for(const d of olds){b.delete(d.ref);if(++c>=400){await b.commit();b=f.db.batch();c=0}}
       await b.commit();
       let b2=f.db.batch(),c2=0,n=0;
-      for(const q of list){b2.set(col.doc(),{k:'duel',en:q.en,ar:q.ar,pos:q.pos,n:n++});if(++c2>=400){await b2.commit();b2=f.db.batch();c2=0}}
+      for(const q of list){b2.set(col.doc(),{k:'duel2',s:q.s,w:q.w,syn:q.syn,bad1:q.bad1,bad2:q.bad2,bad3:q.bad3||'',n:n++});if(++c2>=400){await b2.commit();b2=f.db.batch();c2=0}}
+      for(const q of words){b2.set(col.doc(),{k:'duel',en:q.en,ar:q.ar,pos:q.pos,n:n++});if(++c2>=400){await b2.commit();b2=f.db.batch();c2=0}}
       b2.set(col.doc(),{k:'duelmeta',notes:notes,n:0});
       await b2.commit();
-      toast('تم تجديد '+list.length+' سؤال ✅'+(aiCount?' (منهم '+aiCount+' من Gemini)':''));
+      toast('تم تجديد '+list.length+' جملة صعبة ✅'+(words.length?' + '+words.length+' كلمة احتياطي':''));
       if(TC.tab==='duel')await duelTab(TC.code);
     }catch(e){const m=e.code||e.message||String(e);if(st)st.textContent='خطأ: '+m;toast('خطأ: '+m)}
     finally{delete GEN.duel;if(btn)btn.disabled=false}
@@ -3225,6 +3257,8 @@ async function loadWords(code){
       localStorage.setItem('vb_c_'+code,JSON.stringify(cq));MYCTX=cq;
       const dq=docs.filter(y=>y.k==='duel'&&y.en&&y.ar).map(y=>({en:y.en,ar:y.ar,pos:y.pos||''}));
       localStorage.setItem('vb_d_'+code,JSON.stringify(dq));DUELBANK=dq;
+      const dq2=docs.filter(y=>y.k==='duel2'&&y.s&&y.w&&y.syn).map(y=>({s:y.s,w:y.w,syn:y.syn,bad:[y.bad1||'',y.bad2||'',y.bad3||''].filter(Boolean)}));
+      localStorage.setItem('vb_d2_'+code,JSON.stringify(dq2));DUELBANK2=dq2;
     }catch(e){const c=localStorage.getItem('vb_g_'+code);if(c)setGram(JSON.parse(c))}
   }catch(e){const c=localStorage.getItem(WLS+code);if(c)setWords(JSON.parse(c))}
 }
