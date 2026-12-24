@@ -1760,7 +1760,7 @@ async function duelPoll(){
   try{
     const f=await loadFB();
     const cid=OL.classId||OL.code;
-    const s=await f.db.collection('classes').doc(cid).collection('results').where('duel','==',DUEL.seed).get();
+    const s=await f.db.collection('classes').doc(cid).collection('results').where('duel','==',DUEL.seed).where('mode','==','duel').get();
     let best=null;
     s.docs.forEach(function(d){const x=d.data();if(!x||x.code===OL.code)return;
       if(!best||(x.done&&!best.done)||((x.ms||0)>(best.ms||0)&&(!!x.done===!!best.done)))best=x});
