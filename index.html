@@ -1267,7 +1267,7 @@ function startQuiz(list){
     return {w,type,opts:sh([w,...d])}}),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
   view='quiz';quizShow();if(DUEL)duelWatch()}
 function quizShow(){const q=Q.list[Q.i];if(!q)return finish({mode:'quiz',title:'⚡ انتهى الاختبار',score:Q.score,correct:Q.ok,total:Q.list.length,missed:Q.missed,best:Q.max,extra:'أطول سلسلة 🔥'+Q.max});
-  Q.locked=false;Q.t=15;
+  Q.locked=false;Q.qb=q.budget||15;Q.t=Q.qb;
   const hl=function(txt,word){try{const re=new RegExp('('+String(word).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','i');return esc(txt).replace(re,'<b style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">$1</b>')}catch(e){return esc(txt)}};
   const prompt=q.type==='sent'?`<div class="sentq" dir="ltr">${hl(q.s,q.w.en)}</div>`
     :q.type==='en2ar'?`<div class="big en">${q.w.en}</div><button class="spk" data-act="speak" data-t="${q.w.en}">🔊</button>`
@@ -1280,11 +1280,11 @@ function quizShow(){const q=Q.list[Q.i];if(!q)return finish({mode:'quiz',title:'
   <div class="opts">${q.opts.map((o,i)=>`<button class="opt ${q.type==='en2ar'?'':'en'}" data-act="opt" data-i="${i}"><kbd>${i+1}</kbd><span>${q.type==='en2ar'?o.ar:o.en}</span></button>`).join('')}</div>`;
   if(q.type==='listen')speak(q.w.en);
   if(DUEL)duelPush(false);
-  clearInterval(TM);TM=setInterval(()=>{Q.t-=.1;const b=$('#tb');if(b)b.style.width=Math.max(0,Q.t/15*100)+'%';if(Q.t<=0)quizAns(-1)},100)}
+  clearInterval(TM);TM=setInterval(()=>{Q.t-=.1;const b=$('#tb');if(b)b.style.width=Math.max(0,Q.t/(Q.qb||15)*100)+'%';if(Q.t<=0)quizAns(-1)},100)}
 function quizAns(i){if(Q.locked)return;Q.locked=true;clearInterval(TM);
   const q=Q.list[Q.i],ok=i>=0&&q.opts[i].id===q.w.id,bs=[...document.querySelectorAll('.opt')];
   bs[q.opts.findIndex(o=>o.id===q.w.id)].classList.add('good');
-  if(ok){Q.streak++;Q.max=Math.max(Q.max,Q.streak);Q.ok++;Q.score+=10+Math.ceil(Q.t)+Math.min(Q.streak,5)*2;sOK()}
+  if(ok){Q.streak++;Q.max=Math.max(Q.max,Q.streak);Q.ok++;const tb=Math.ceil(Q.t/(Q.qb||15)*15);Q.score+=10+tb+Math.min(Q.streak,5)*2;sOK()}
   else{if(i>=0)bs[i].classList.add('bad');Q.streak=0;Q.missed.push(q.w);sBAD();speak(q.w.en);
     const n=document.createElement('div');n.className='msg';n.style.marginTop='10px';
     n.innerHTML=`<span style="color:var(--yellow);font-weight:800">${q.w.en} = ${q.w.ar}</span>`+(q.w.exp?'<div style="opacity:.95;line-height:1.75;margin-top:6px">'+esc(q.w.exp)+'</div>':'');
@@ -1789,7 +1789,7 @@ function duelWords(seed){
       const list=opts.map(function(o,j){return {id:'o'+i+'_'+j,en:o,ar:''}});
       const ci=list.findIndex(function(o){return o.en===correct});
       list[ci].id='sc'+i;
-      return {type:'sent',s:q.s,w:{id:'sc'+i,en:q.w,ar:correct},opts:list};
+      return {type:'sent',budget:40,s:q.s,w:{id:'sc'+i,en:q.w,ar:correct},opts:list};
     });
   }
   const src=(DUELBANK&&DUELBANK.length>=10)?DUELBANK.map((q,i)=>({id:'d'+i,en:q.en,ar:q.ar,pos:q.pos||''})):W;
@@ -1830,7 +1830,7 @@ function startFrozen(qs){
   Q={list:qs.map(function(x){
       const opts=(x.o||[]).map(function(o,i){return {id:'f'+i,en:o.en,ar:o.ar,pos:o.pos||''}});
       const ai=(x.a>=0&&x.a<opts.length)?x.a:0;
-      if(x.t==='sent'&&x.s){opts[ai].id='sc';return {type:'sent',s:x.s,w:{id:'sc',en:opts[ai].en,ar:''},opts:opts}}
+      if(x.t==='sent'&&x.s){opts[ai].id='sc';return {type:'sent',budget:40,s:x.s,w:{id:'sc',en:opts[ai].en,ar:''},opts:opts}}
       return {w:opts[ai],type:x.t||'en2ar',opts:opts};
     }),i:0,score:0,ok:0,streak:0,max:0,missed:[],t:15,locked:false};
   view='quiz';quizShow();if(DUEL)duelWatch();
